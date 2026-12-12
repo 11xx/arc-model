@@ -1,0 +1,1484 @@
+--- 954f2334/guide.txt
++++ c4ee5de5/guide.txt
+@@ -129,12 +129,13 @@
+     doctor  hooks status  instructions git  workspace list  workspace inbox
+     workspace inventory  workspace backlog  workspace report
+     workspace watch  workspace pins  workspace progress
+-    workspace milestones  progress  milestone  restack  journal dir
+-    journal doctor  journal source  journal filed  journal scaffolds
+-    journal questions  journal events  journal catchup  journal memories
+-    journal pins  journal render  journal open  journal list
+-    journal inventory  journal show  journal latest  journal discussion
+-    journal stamp  journal lane list  journal workbench list  journal export
++    workspace milestones  progress  progress list  milestone  restack
++    journal dir  journal doctor  journal source  journal filed
++    journal scaffolds  journal questions  journal events  journal catchup
++    journal memories  journal pins  journal render  journal open
++    journal list  journal inventory  journal show  journal latest
++    journal discussion  journal stamp  journal lane list
++    journal workbench list  journal export
+   `gates measure --concurrent` writes local acceptance under `arc guide gates-together`.
+   Read-only invocations read the ledger through a handle that never parses that policy,
+   refuses any append, and leaves ledger files byte-identical. Entries name complete leaf paths. Output files,
+@@ -448,6 +449,15 @@
+   Use journal position FILE --archived to argue there, and journal unarchive
+   FILE to restore storage. Terminal resolution remains terminal unless
+   explicitly reversed:
++    arc journal consume FILE... [--kind KIND] [--outcome done|discarded|superseded]
++        [--note TEXT] [--decision FILE] [--drop-questions]
++        [--acknowledge-claim ID]... [--dry-run]
++                         Consume one or more artifacts so they leave `open`.
++                         More than one file requires `--kind`; every selected
++                         artifact is validated (kind, existence, consumption,
++                         questions, claims) before any event is written.
++                         `--dry-run` previews exact files, kinds, and outcome
++                         without writing.
+     arc journal reopen FILE... --reason TEXT [--dry-run]
+     arc journal reopen --session ID --since TIME [--until TIME]
+         --reason TEXT [--dry-run]
+@@ -613,7 +623,16 @@
+                          `open`, `closed`, and `superseded`), first-patchset
+                          approval rate over closed-out changes, patchsets,
+                          rework rounds caused, and verdicts, with counts beside
+-                         every rate (`arc-stats-by-model/2`).
++                         every rate (`arc-stats-by-model/2`; accepts
++                         `--since`/`--until`).
++  arc stats --reviews    Lexically ordered `(reviewer, author)` pairs and
++                         per-reviewer subtotals (`arc-stats-reviews/1`,
++                         accepting `--since`/`--until`): verdicts by kind,
++                         distinct-CR-patchset rounds opened, inline vs
++                         standalone findings under their own actors,
++                         dispositions with `recorded_pushback_share` keeping
++                         `deferred` separate, and pair-level recorded-only
++                         post-first-CR growth with zero Git forks.
+   arc stats --provenance How often each provenance record was written where it
+                          could have been — falsifications, journal links,
+                          rejected alternatives, plan-linked briefs, cited
+@@ -715,12 +734,15 @@
+   arc journal note <topic> --kind discussion --body-file -
+   arc journal position <file> --body-file - [--stance <for|against|amend>]
+   arc journal question <file> --placement opening|closing --option <a> --option <b> --body-file -
+-  arc journal questions                Every question waiting on a person.
++  arc journal questions [--handle <h>] Open questions, or handle ballot (1..N).
++    --html [--out FILE] [--fragment]   Static HTML ballot; fails closed on
++    [--strip-private | --keep-private] private text unless stripped or kept.
+   arc journal delivered <file> --question <id> --to person|anyone|delegate:<name>
+-    --handle <opaque>                  Record that you asked somebody.
++    --handle <opaque>                  Record delivery; shared handle groups a ballot.
+   arc journal scaffolds [--show <n>]   What a write adds, before it does.
+   arc journal answer <file> --question <id> --option <choice> --body-file -
+-    --other "<answer>"                 Settle it outside the options offered.
++    --other "<answer>"                 Settle (reports cleared waits); --other is off-menu.
++    --handle <h> --batch <file|->      Batch reply: validated as a whole, slot order, safe to re-run.
+   arc journal discussion <file>        Read stances, branches, and open questions.
+                                        The file is read hot or cold from the project
+                                        journal; ORIENT shows how to find one.
+@@ -907,11 +929,21 @@
+   records exactly that, instead of a question holding open against a person
+   who was never the only possible answerer. Raising it is still the agent's
+   job, through whatever prompt its harness offers — `arc journal questions
+-  --json` carries the settle-by, the options, and the branches already
+-  argued, which is everything a prompt needs — and `answer` is where the
+-  reply comes back. Once you have raised it, `delivered <file> --question
+-  <id> --to person|anyone|delegate:<name>` records that you did; arc keeps
+-  the fact and sends nothing. Every question view then reports `delivery`:
++  --json` carries the settle-by, the options, the branches already argued, and
++  optional `waited_by` (`series_items` and `milestone_waves` in the same journal,
++  shown as `waited on by:` in text), which is everything a prompt needs — and
++  `answer` is where the reply comes back. After recording an answer, `answer`
++  reports every active standing progress item and open gated milestone wave in
++  the same journal whose wait named that question (`no longer waits on <id>`)
++  together with its derived readiness (`ready` or remaining blockers), skipping
++  retired series, closed milestones, and non-standing or integrated items. Once
++  raised, `delivered <file> --question <id> --to person|anyone|delegate:<name>`
++  records it; arc sends nothing. Questions sharing `--handle` form a numbered
++  ballot in first-delivery order within one journal (`questions --handle <h>`
++  keeps settled slots; unanchored omits slots). `answer --handle <h> --batch
++  <file|->` is validated as a whole, applied in slot order, safe to re-run
++  (`--on-behalf-of` for an operator's reply). Every question view then reports
++  `delivery`:
+   `unasked` means prompting work remains, `delivered` means the reply is
+   merely pending, `answered` ends it, and `unknown` marks a question older
+   than the record itself — posing marks the facility, so only questions
+@@ -931,6 +963,7 @@
+   branch was skipped. Refusing it would measure the typed binding rather than
+   the arguing, and is satisfied most cheaply by a thin position under each
+   losing branch — the labels this exists to avoid.
++  For using questions as bounded-plan checkpoints, see `arc guide bounded-plans`.
+ 
+ RUN A CHANGE
+   arc begin <slug> --profile <p>     Open a change: branch + checkout + record.
+@@ -973,7 +1006,10 @@
+                                      Prepare a fetched delivery on its paired
+                                      authority, as lead; return readiness and
+                                      the local judgment still owed.
+-  arc snapshot                       Record the current head as a patchset.
++  arc snapshot                       Record the current head as a patchset,
++                                     its own diff footprint (`files`,
++                                     `insertions`, `deletions`, `paths`), and
++                                     post-review scope drift (`arc guide repair`).
+                                      A rewrite that invalidated approval
+                                      requires a fresh patchset even when the
+                                      mapped head already matches the branch.
+@@ -1038,6 +1074,10 @@
+   arc policy path                    Print the operator policy path for this repo.
+   arc policy write --body-file FILE  Replace that local policy from TOML.
+   arc review --verdict <v>           Record a verdict (+ --findings-json -).
++                                     After a `changes-requested` verdict,
++                                     prints scope-drift telemetry against the
++                                     change and brief anchors (`arc guide
++                                     repair`).
+                                      An implicit verdict is refused when a
+                                      rewrite invalidated the latest patchset's
+                                      review head; snapshot that head first.
+@@ -1061,14 +1101,20 @@
+                                      `arc findings` lists findings, and no
+                                      command reads a single one.
+     --evidence-event <id>            Cite the verification run that justifies it.
+-                                     A `resolved` disposition citing `--commit`
+-                                     stands when that commit (after recorded
+-                                     rewrites) is an ancestor of the head or
+-                                     matches a non-merge commit in `base..head`
+-                                     by exact Git patch-id, and the fix
+-                                     survives at the head without being
+-                                     reverted; otherwise the finding remains
+-                                     open.
++                                     On an open change, a `resolved` disposition
++                                     citing `--commit` stands across `git rebase`
++                                     and `arc rebase` when that commit (after
++                                     recorded rewrites) is an ancestor of head or
++                                     matches a non-merge commit in `base..head` by
++                                     exact Git patch-id and its fix survives at
++                                     head without revert (failing closed when
++                                     history cannot be tracked); otherwise
++                                     `status`, `check`, `show`, and `findings` all
++                                     report it open and name why. A later
++                                     commit-less `resolved` disposition supersedes
++                                     the prior tip without a commit check. Closed
++                                     changes and audit findings are outside this
++                                     survival check.
+   Nothing submits or marks a change ready: `arc snapshot` records a patchset
+   and `arc check` computes readiness. `arc close <change> --abandoned` abandons.
+   arc check                          Integration preflight; exit code names the blocker.
+@@ -1096,6 +1142,8 @@
+                                      summary describe the prospective effect.
+                                      arc accept --json carries the same custody
+                                      summary from its latest import step.
++  For executing a bounded multi-slice plan across these verbs, see
++  `arc guide bounded-plans`.
+ 
+   Change history checksums hash compact JSON with recursively sorted object
+   keys and a newline after each event. The checksum names the same prefix
+@@ -1301,10 +1349,15 @@
+   `--thread`, and each `--journal-ref` — so an input it refuses leaves the
+   claim's stage and its clock as they were.
+ 
+-  A profile with no declared gate runs none: `done` still snapshots and
+-  prints the check state, saying plainly that no gate is declared rather
+-  than reporting a pass, and `verify --all` and `verify --against` still
+-  refuse because there is nothing to run.
++  A profile with no declared gate runs none: `done`, `verify --all`, and
++  `verify --against` exit 0 without appending evidence or preparing
++  worktrees, saying plainly that no gate is declared (pointing callers to
++  `arc verify --command <cmd>` for ad hoc verification); `verify --gate`
++  still refuses undeclared gates and `arc land` keeps its empty-gate refusal.
++  `arc verify --dry-run` (and `--json` for `arc-verify-preview/1`) previews
++  the exact repository, change, profile, event, evaluated revision/tree,
++  selected gates, and reuse vs. execute/forced-rerun disposition without
++  running gates, preparation, or writing receipts.
+ 
+   While a change declares `iterating`, `check` reports `iterating` and
+   suppresses `no-valid-approval`; every other blocker still applies.
+@@ -1331,7 +1384,12 @@
+   at the patchset's head. Both runs must name that brief and probe; the newest
+   run for each phase at its required revision decides. A brief with no base,
+   or with a base equal to the patchset head, cannot discharge a probe. The pair
+-  proves discrimination, not relevance.
++  proves discrimination, not relevance. Standing regression suites (`lint`,
++  `make test`, full test suites) already pass at base and must not be bound as
++  probes — declare them in `.arc/gates.toml` or run them via `arc verify
++  --command <cmd>`. If a baseline probe passes at base, it cannot discriminate
++  the change; withdraw it with `arc brief <change> --withdraw-probe <name>
++  --cause-note <reason>`.
+ 
+   Executed baseline probes run at the brief's recorded base. If the invoking
+   checkout's HEAD differs, arc creates a detached scratch checkout under
+@@ -1362,10 +1420,173 @@
+   removes named probes and keeps the others. Unknown withdrawals, duplicate
+   declarations, and declaring and withdrawing the same name are refused.
+   These flags are mutually exclusive with `--probes-json`.
+-  Probe edits without `--body-file` or `--scaffold` require a preceding brief
+-  and preserve its body, title, plan reference, slice, captured plan provenance,
+-  and mandatory reads. Explicit title, plan, or read inputs replace those
+-  fields. A body or scaffold records a replacement contract.
++  Probe edits without `--body`, `--body-file`, or `--scaffold` require a
++  preceding brief and preserve its body, title, plan reference, slice, captured
++  plan provenance, mandatory reads, scaffold metadata (`scaffold`,
++  `required_sections`, `siblings_mode`), and parsed `siblings` entries. Explicit
++  title, plan, or read inputs replace those fields. A body or scaffold records a
++  replacement contract.
++
++  A brief scaffold (`.arc/templates/<name>.md` or a built-in: `sol-low`,
++  `sol-high`, `reviewer`, `bounded`, `discussion`, `feedback`) may open with
++  leading TOML front-matter delimited by `+++` lines. Recognized keys are
++  `required = [...]` (non-empty Markdown section names) and optional
++  `siblings = "enforce" | "advisory"`; unclosed `+++`, invalid TOML, unknown
++  keys, and empty `required` entries are refused. Front-matter and at most one
++  following blank line are stripped before rendering so they never enter a
++  brief or journal body. Required sections are validated against the caller's
++  body (not the template preamble) before recording: ATX headings (`#`..`######`
++  outside fenced code blocks, optional trailing `#` stripped) match
++  case-insensitively, and each must contain at least one substantive
++  non-whitespace line outside HTML comments before the next ATX heading at any
++  level or EOF. Every missing or empty section is named in declared order and
++  refused. Built-in `bounded` declares `required = ["Ledger", "Siblings",
++  "Scope", "Out of scope", "Acceptance"]` and `siblings = "enforce"`, with a
++  heading-free preamble naming what belongs in each section. `arc brief --json`,
++  `arc show --json`, and `arc status` expose `scaffold`, `required_sections`,
++  and `siblings_mode` when set; `arc brief` text reads print `scaffold: <name>`.
++  `arc journal scaffolds --show <name>` prints declared `required` and
++  `siblings` metadata before the body when present; `--json` and
++  `--show <name> --json` (`arc-journal-scaffolds/2`) expose them in JSON.
++
++  Checked `siblings` blocks declare peer sites in one fenced code block whose
++  trimmed info string is `siblings` (backtick or tilde fences, following
++  CommonMark closing-fence rules). At most one `siblings` block may appear in a
++  brief body; multiple blocks, unclosed blocks, and empty blocks are refused.
++  Scaffolds declaring `siblings = "enforce"` (such as built-in `bounded`)
++  require a `siblings` block at brief write; undeclared or `siblings = "advisory"`
++  briefs allow omitting it, and when present validate and evaluate it in
++  advisory mode. Inside the block, blank lines are ignored and every other line
++  must be one of:
++    - `changed <PATH>`
++    - `unaffected <PATH> -- <REASON>` (non-empty reason required)
++    - `deferred <PATH> -> <[PROJECT::]SERIES:ITEM>` (validated at brief write
++      against this project's or a registered foreign project's journal: must
++      name a standing item in a non-retired progress series, refusing unknown
++      projects, unknown or retired series, unknown items, and dropped, split,
++      or transferred items)
++  Paths must be repo-relative files or directory prefixes: empty paths, leading
++  `/`, `.` or `..` segments, empty segments (`//`), glob metacharacters
++  (`*`, `?`, `[`, `]`), backslashes, and whitespace are refused; a single
++  trailing `/` is normalized. Declaring the same normalized path with two
++  different directives (`changed` vs `unaffected`, `changed` vs `deferred`, or
++  `unaffected` vs `deferred`) is refused at brief write, naming both
++  conflicting lines.
++
++  At readiness for an open change whose current patchset binds a brief carrying
++  parsed `siblings` entries, arc evaluates the patchset's own diff
++  (`merge_base(patchset.base, patchset.head)..patchset.head`) with
++  `--no-renames`, so upstream commits absorbed by a rebase do not pollute
++  sibling checks. Deleted paths count as touched; renamed paths count both old
++  and new paths as touched (`--no-renames`, so moving an `unaffected` file
++  touches it); a directory prefix `P` matches `P` or any path starting with
++  `P/`. Each touched path is classified by its longest matching declared prefix
++  (exact files beat parent directories; deeper directories beat shallower ones).
++  `missing_changed` lists every declared `changed` path not matched by any
++  touched path classified as `changed` (in declaration order, deduplicated).
++  `excluded_touched` lists every touched path matched as `unaffected` or
++  `deferred` (carrying `path`, `kind`, and `reason` or `target`). `undeclared_scope`
++  lists every touched path matched by no declared entry (sorted, deduplicated)
++  and is always advisory. Already-recorded legacy briefs holding an exact-path
++  contradiction resolve that path as `changed` (never failing evaluation) and
++  report `conflicts` plus a `siblings-conflict` advisory. When `siblings = "enforce"`
++  and `missing_changed` is non-empty (or the enforced block, merge base, or git
++  diff cannot be evaluated), `arc check` and `arc integrate` block with exit 22
++  (`siblings-unchanged`), between 12 (`acceptance-probes-not-green`) and 24
++  (`siblings-excluded`). When the effective enforced contract has any
++  `excluded_touched` path, `arc check` and `arc integrate` block with exit 24
++  (`siblings-excluded`), between 22 (`siblings-unchanged`) and 23
++  (`items-unproved`). In advisory mode, untouched `changed` paths emit a
++  `siblings-unchanged` advisory and touched excluded paths emit an
++  `excluded-scope-touched` advisory without blocking. `arc brief --json`,
++  `arc show --json`, `arc status`, and `arc check --json` expose `siblings`
++  when declared and omit it for briefs with no `siblings` block (unless an
++  earlier unwaived enforced exclusion is hit or cannot be diffed). Historical
++  and as-of readiness reads skip the siblings check when no checkout is
++  available to diff against. Enforcement belongs to each brief version, and from
++  v2 onward must record its cause (`--caused-by` or `--cause-note`); however, an
++  earlier brief's `unaffected` or `deferred` exclusion remains in force across a
++  later brief that drops `enforce` or removes/relaxes that exclusion unless the
++  later brief holds waiver authority (local briefs always satisfy it; imported
++  briefs require `Role::Waiver`).
++
++  Probe cost bounds are opt-in and separate from `[budget] total`. An optional
++  `[probes]` table in `.arc/gates.toml` or operator policy declares default
++  `budget` (positive ms, s, m, or h duration) and `timeout` (positive s, m, or h
++  duration). On a brief, repeatable `--probe-budget NAME=DURATION` and
++  `--probe-timeout NAME=DURATION` (or bare `DURATION` when one `--probe` is
++  passed in the same call) set per-probe bounds; both conflict with
++  `--probes-json`, refuse unknown names, duplicates, and non-positive durations,
++  and trigger probe-only edits without `--body-file` or `--scaffold` (requiring
++  a cause from v2). `--probes-json` entries accept optional `budget` /
++  `budget_ms` and `timeout` / `timeout_seconds` fields.
++
++  The effective probe budget is the minimum across project `.arc/gates.toml`
++  (destination and change head), operator policy, and the brief (`brief`);
++  effective timeout is the minimum across `[probes].timeout` and the brief's
++  `timeout_seconds`. Absence never loosens a bound. Without a timeout, a
++  budgeted probe uses a ten-times-budget execution limit; a timed-out baseline
++  or final probe exits 1 and never discharges, and a recorded run exceeding or
++  unmeasured under the live effective timeout does not discharge until rerun
++  within it. When neither `[probes]` nor the brief declares a budget or
++  timeout, no bound applies.
++
++  Both baseline and final runs are judged under the single gate budget judge
++  and busy-host rule (`arc guide gate-costs`); unmeasured runs, including
++  attested evidence, do not satisfy a declared budget. An over-budget or
++  unmeasured baseline or final run does not discharge the probe: `arc verify`
++  exits 1 (baseline exits 0 only on Fail within budget, final only on Pass
++  within budget), `arc check` exits 12, `arc status` sets
++  `discriminating_at_head: false` with `budget_ms`, `budget_sources`,
++  `timeout_seconds`, `baseline_run_ms`, `baseline_budget`, `final_run_ms`, and
++  `final_budget`, and `arc show` (plus `probe_status` in `arc show --json`)
++  displays them.
++
++  Probe-to-item binding links a probe to standing progress-series items in this
++  project's journal so it can discharge opt-in `proof = required` enforcement
++  (`arc guide progress`). On `arc brief`, repeatable
++  `--for [PROBE=]SERIES:ITEM` binds `SERIES:ITEM` to named probe `PROBE` (or
++  bare `SERIES:ITEM` when exactly one `--probe` is passed in the same call);
++  it conflicts with `--probes-json`, triggers a probe-only edit without
++  `--body-file` or `--scaffold` (requiring a cause from v2), and merges cleanly
++  onto existing probes without duplicating entries. `--probes-json` entries
++  accept optional `"items": ["<series>:<item>", ...]` and replace the full
++  probe array. Every reference is validated at brief write against this
++  project's journal (refusing unknown or retired series, unknown or
++  non-standing items, and cross-project `::` references because proof checking
++  is local-journal-only) and stored canonically as `<series-file>:<item>`.
++  Bindings carry forward on `--probe` updates and undischargeable-probe
++  redeclarations, and render as `for <topic>:<item>` on `arc brief`, `arc show`,
++  and `arc rescue` reads.
++
++  Baseline test-file overlays let a new test written on the change branch run
++  against the brief's base revision. On `arc brief`, repeatable
++  `--probe-overlay [PROBE=]PATH` (omitting `PROBE=` when exactly one `--probe`
++  is passed in the same call) or optional `overlay_paths` in `--probes-json`
++  declares normalized repo-relative file paths (no `..`, no leading `/`, no
++  empty entries, no duplicates); declarations carry forward across `--probe`
++  updates and undischargeable-probe redeclarations. Project or operator
++  `.arc/gates.toml` may also declare `[probes] test_paths = [...]` globs; when
++  a probe declares no explicit `overlay_paths`, changed paths between base and
++  HEAD matching `test_paths` are overlaid automatically. During an executed
++  baseline run in a detached scratch checkout, arc reads each active path's
++  blob from HEAD, writes it into the scratch checkout without escaping it,
++  records `overlaid_paths` on the verification (surfaced as
++  `baseline_overlaid_paths` in `arc status`), and removes the scratch checkout
++  after the run; missing explicit paths at HEAD and running an overlay probe
++  when HEAD equals base are refused.
++
++  Baseline runs inspect combined stdout and stderr for non-discriminating
++  outcomes: runner zero-test markers without positive executed-test evidence
++  classify as `zero-tests`, and compile or import errors under an active
++  overlay without a failing test assertion classify as `base-compile-error`.
++  Custom shell probes without runner markers and genuine failing test
++  assertions still record `fail` and discharge when head passes. An
++  inconclusive baseline is recorded fail-closed with `inconclusive_reason`,
++  exits 1 from `arc verify`, reports `baseline_result: "inconclusive"`,
++  `baseline_inconclusive_reason`, and `discriminating_at_head: false` in
++  `arc status`, blocks `arc check` (exit 12), and prints the reason and remedy
++  in `arc verify`, `arc check`, and `arc show`.
+ 
+   An undischargeable probe is recovered by a later brief version with
+   `--base` at the revision the work started from and a cause; `arc snapshot`
+@@ -1376,6 +1597,8 @@
+   discharge at exists. Each contributor is its own `--contributors=`
+   argument; one the flag cannot spell exactly, because it holds a comma or
+   edge whitespace, is left as a placeholder the line names.
++  For how probes, checked siblings, and per-item proof combine in bounded plans,
++  see `arc guide bounded-plans`.
+ 
+   `snapshot` and `integrate` refuse a patchset containing a commit whose raw
+   author or committer address uses .invalid, .example, .test, .localhost,
+@@ -1412,8 +1635,8 @@
+   set; a declared member the replay carries over keeps its recorded
+   coordinate, and one it does not carry is credited as declared. Where Git
+   cannot replay — a Git without the command, a refusal, or a conflict — the
+-  replay falls back to `git rebase`, whose result is recorded as ordinary
+-  work. A conflict stops it and leaves the rebase in progress — the partial
++  replay falls back to `git rebase`; approval carry follows `arc guide repair`.
++  A conflict stops it and leaves the rebase in progress — the partial
+   resolution is yours, and aborting would throw it away — with the conflicting
+   files and the commands that finish the replay. Resolve,
+   `git rebase --continue`, then `arc snapshot --verify`, which records the
+@@ -1454,7 +1677,7 @@
+   is declared and names `arc rebase <change> --verify`. External Git does not
+   honor arc locks: if it diverges after that observation but before the fresh
+   decision, the refusal retains the declared debt, and records no integration.
+-  The rewritten head requires fresh review or declared debt. Integration
++  A replay without carried approval requires review or debt. Integration
+   performs no automatic rebase under ff-only. With --into selecting another
+   destination, arc rebase cannot select that destination: run git rebase
+   <destination> in the change checkout, then arc snapshot <change> --verify
+@@ -1535,6 +1758,9 @@
+   waiver supplied the approval or let it stand. `integrate --dry-run` prints
+   the basis it would record. Before merging, readiness is recomputed and the
+   basis rebuilt; if readiness fails or the basis differs, nothing is written.
++  A final-round change request ships with `reviewed_with_findings` in the
++  basis. It names the request and the finding dispositions. The guarded
++  closure derives the review debt in the same event. See `arc guide repair`.
+ 
+   `close --assert-integrated <rev> --target-before <base>` records the
+   caller's base as asserted when it is an ancestor of the revision, regardless
+@@ -1649,10 +1875,13 @@
+ 
+   Every open member of each component is named. Each member keeps its own
+   approval, judged against the destination's policy at the revision the
+-  landing starts from. A replayed member whose approval read its exact
+-  patchset on its recorded base refuses (exit 3) unless `--debt`. With it,
+-  the member carries `replayed-unread`, naming that approval, its base and
+-  the parent it landed on (`arc guide debt-obligations`). With `--debt`, a
++  landing starts from. For a replayed member an eligible local approval
++  carries if the composed edit is identical, with that decision recorded
++  as `replayed-identical` and the gates still run on the composed tree.
++  The dry run names the approval that would carry if identity holds.
++  A changed edit refuses (exit 3). With explicit `--debt`, the member instead
++  carries `replayed-unread`, naming that approval, its base and the parent
++  it landed on (`arc guide debt-obligations`). With `--debt`, a
+   member no approval covers carries the debt `integrate --debt` would
+   declare. Each debt is carried inside the completion, including an
+   ineligible read's event, findings reason, qualifiers and assessment basis.
+@@ -1755,6 +1984,38 @@
+   lease; a slot still in use or left dirty keeps its lease, and arc prints
+   the `arc slots release` to run once it is resolved.
+ 
++  Cross-repository relations use `<project>::<change>`, resolving `<project>`
++  through the workspace registry (honoring `ARC_SANDBOX`). `arc metadata
++  <local> --lands-with <project>::<partner>` verifies both changes are open,
++  locks both repositories in `repository_id` order, and writes symmetric
++  `cross-repo-lands-with-declared` events (stamping store format 15 only on
++  ledgers carrying cross-repo landing constraints). Naming the current
++  repository with a prefix is refused. `--remove-lands-with
++  <project>::<partner> --reason <why>` withdraws both sides when reachable,
++  and still withdraws the local side by recorded project or `repository_id`
++  when the partner repository is retired, unregistered, or unreachable.
++  `status`, `check`, `integrate`, provisional integration, `close
++  --assert-integrated`, and single-repo `land` evaluate cross-repo partners:
++  an `integrated` partner satisfies the edge; an `open` partner blocks solo
++  integration (exit 19) naming `arc land <local> <project>::<partner>`; an
++  `abandoned`, `superseded`, `missing`, or unreachable partner fails closed
++  (exit 19) naming `--remove-lands-with`.
++
++  `arc land <local> <project>::<partner>...` coordinates 2+ repositories in
++  two phases. Changes for each repository are grouped contiguously, and the
++  set must close under all open same-repo and cross-repo `lands-with` edges.
++  Phase 1 preflights every repository read-only (integration authority,
++  openness, cleanliness, rebase/target readiness, gates, probes, and approval
++  or `--debt`), ignoring only mutual cross-repo links inside the landing; any
++  failure refuses with zero writes in any repository. `--dry-run [--json]`
++  prints the ordered plan (`arc-multi-repo-landing-plan/1`) with no writes.
++  Phase 2 integrates each repository in declared command order, bypassing
++  only not-yet-landed cross-repo partners while earlier repositories become
++  naturally `integrated`. If a later repository fails at install time, arc
++  prints a partial-landing recovery report naming already-landed commits, the
++  failing repository and reason, and recovery commands (`arc rebase` / `arc
++  integrate`).
++
+   A member exported alone carries every finished landing's events: a
+   completion and the gate evidence it names reproduce the member's closure
+   via the landing wherever it is imported, with its own range. Admitting a
+@@ -2308,8 +2569,11 @@
+   A page is the readable copy of one artifact away from the terminal:
+     arc journal render <address> [--out FILE] [--strip-private|--keep-private]
+                          One standalone HTML page: the corrected title, the
+-                         body, each appended block under its title and
+-                         anchored by its ID, and a contents list (a rail on a
++                         body, each appended block under its title (falling
++                         back to an untitled block's opening Markdown heading
++                         and omitting that line from its body, while recorded
++                         or corrected titles still win) and anchored by its ID,
++                         and a contents list (a rail on a
+                          wide screen; folded on a narrow one past eight
+                          entries). Recorded corrections and retractions show
+                          where they apply. Other headings, such as
+@@ -2916,17 +3180,12 @@
+   set when nonempty, otherwise its effective author alone.
+   Contributor declarations follow the actor rules in `arc guide identity-basics`.
+ 
+-  `arc status` and `arc review <change>` print the rule as `review_options`:
+-  for ordinary scope, `declare_debt` then `request_review`, with
+-  `next_action` `declare_debt`; a required-review or undetermined-danger
+-  change lists `request_review` alone. The list is what arc advises, not what
+-  integration permits: `arc integrate --debt` still lands a required-review
+-  change, on the lead's own judgement and with its review owed. Reading the
+-  list writes nothing — the lead runs `arc debt` or `arc integrate --debt`
+-  itself. A current
+-  `changes-requested` or `comment-only` verdict is its own next action and
+-  offers no debt route: a waiver records a missing review, not a way past a
+-  refusal.
++  `review_options` in status and review offers `declare_debt` then
++  `request_review` for ordinary scope, with `declare_debt` as the next action.
++  Required-review or undetermined-danger scope offers `request_review` alone.
++  The list is advisory. A lead can use `arc integrate --debt` to ship with
++  missing review owed. A refusal remains the next action unless final-round
++  triage qualifies under `arc guide repair`.
+ 
+   Repairing a patchset's attribution happens only before any verdict:
+   `snapshot --amend <ps> --contributors ...` replaces the whole set, and the
+@@ -2952,9 +3211,10 @@
+   attribution established before replay under `arc guide change-integration`,
+   retaining every contributor's coordinate and model even when context or
+   hunk positions moved. Only that replay's result, applied in the
+-  same invocation, is the replay: a snapshot of any other head, and any replay
+-  that fell back to `git rebase` or stopped for a person to resolve, is
+-  ordinary work. Reflog text, hooks, merge drivers, and inherited
++  same invocation, is the replay. A successful `git rebase` fallback carries
++  attribution only when it can carry an identical approval under
++  `arc guide repair`. A separately recorded snapshot or a replay
++  stopped for a person to resolve is ordinary work. Reflog text, hooks, merge drivers, and inherited
+   `GIT_REFLOG_ACTION` are not evidence for this and do not enter it. The
+   replaying session is the replayer, never the author. A record supplies an
+   actor's coordinate only when it credits that actor as an author; a session
+@@ -3184,12 +3444,17 @@
+     contributor-only         verdicts on the shipped patchset, all its own
+     ineligible-review        a read happened without supplying clearance
+     independent-review       a read by somebody independent, unsupplied
++    findings-deferred        final-round change request shipped after triage
+ 
+   arc derives the kind from the ledger; `--kind <k>` on `arc debt` and on
+   `arc integrate --debt` declares one instead, and a declared kind wins. Only
+   the caller can say a resolution was what went unread, because the ledger
+   sees a repair and a merge resolution the same way.
+ 
++  `findings-deferred` is derived from a guarded integration's basis, never
++  declared. An eligible audit of what shipped can discharge the review
++  obligation. The finding and its named home remain tracked separately.
++
+   `replayed-unread` is derived, never declared, and an import refuses a
+   change ledger declaring it. `arc land --debt` records it for a member
+   when all three hold: an eligible approval read its exact original
+@@ -3199,10 +3464,10 @@
+   (`replayed` beside the debt). The edit was read and the context it landed
+   in was not, so only an audit of the integrated revision discharges it; a
+   verdict on the original patchset never does. A member no approval covers
+-  carries the kind the ledger gives instead. The kind is the weight,
+-  carried as a label rather than a number: `arc query --debt` works through
+-  the list above in order, then by age, and every summary row splits its
+-  count by kind rather than reporting one total.
++  carries the kind the ledger gives instead. Queues order by effective
++  importance first (`arc guide debt-recovery`), then work through the list
++  above in order, then by age; summary rows split counts by kind and
++  importance rather than reporting one total.
+ 
+   An `ineligible-review` declaration names a read that does not count as
+   independent. Under assessed clearance a findings approval also derives this
+@@ -3387,6 +3652,8 @@
+     arc inbox                       debt-owed bucket, including closed changes
+     arc catchup                     the same, with each reason and review subject
+     arc query --debt                change IDs alone, for scripting
++                                    (--importance <rank>... or
++                                     --min-importance <rank> narrows by rank)
+     arc query --provisional         approvals still owed corroboration
+                                     (query filters on flags alone; the acting
+                                      identity never narrows a read, so --debt
+@@ -3412,7 +3679,12 @@
+   patchset stays in the event history and creates no shipped obligation.
+   The approval must have receiver review authority and satisfy applicable
+   clearance. An assessment that explicitly denies clearance cannot retire
+-  the earlier waiver. A waiver used to authorize integration remains an
++  the earlier waiver. When retired this way, the projection carries no
++  current debt: `debt` is omitted from `arc show --json` and `arc status
++  --json` (along with `debt_standing` on `status --json` and `chain
++  --review --json`), `debt_outstanding` is `false`, and the change is
++  absent from `arc query --debt`, `arc inbox`, `arc catchup`, and the
++  workspace debt queues. A waiver used to authorize integration remains an
+   obligation of the shipped patchset, with its declared extent.
+ 
+   An independent read of the revision that shipped, recorded after the debt
+@@ -3506,6 +3778,61 @@
+   trailers are declared text and never supply the missing model.
+   That policy governs approval authority, not independent coverage.
+ 
++IMPORTANCE
++  Deficit kind measures how much review coverage is missing; importance
++  measures how urgent or risky what shipped is to drain. The two axes are
++  strictly orthogonal:
++
++    critical    highest-risk or urgent obligation; drained first
++    high        elevated risk or blast radius; default for `[danger]` paths
++                and floor for `--dangerous` changes
++    normal      ordinary obligation (default when undeclared without danger)
++    low         low-risk or routine work; still owed until discharged
++
++  Importance never discharges, weakens, or excuses a review obligation, never
++  overwrites `missing`, and never alters integration authorization or
++  `--expect-basis`. A `low` debt remains `owed` until an eligible read
++  discharges it.
++
++  Rank an obligation at declaration, at integration, or afterwards without
++  rewriting commits or altering patchset bindings:
++
++    arc debt <change> --reason <why> --importance <rank> [--note <why>]
++    arc debt <change> --importance <rank> [--note <why>]
++    arc integrate <change> --debt <why> --importance <rank>
++
++  Ranking writes an append-only `debt-importance-declared` event naming the
++  in-force debt event as provenance (`against`). The latest rank attaches to
++  the change and carries forward across later debt re-declarations on newer
++  patchsets so re-declaring never silently downgrades a rank. Repeating the
++  same rank, note, and declarer is idempotent and writes nothing. Ranking a
++  change with no debt in force (none declared, retired waiver, or already
++  discharged) refuses without writing.
++
++  DANGER DEFAULT AND FLOOR. Derived on every read from ledger facts alone
++  (never written as an event): a change integrated touching a project-declared
++  `[danger]` path (`declared-path`) defaults undeclared debt to `high`
++  (`source: danger`) and yields to an explicit declaration (`low`, `normal`,
++  `high`, or `critical`, `source: declared`) while keeping `danger` provenance
++  in JSON and text (`danger default high: ...`). A change opened `--dangerous`
++  (`escalated`) holds a hard `high` floor: declaring `low` or `normal` records
++  the declaration and note verbatim while effective rank stays `high`
++  (`source: danger`), and declaring `critical` raises it above the floor
++  (`source: declared`). Undeclared (`not-declared`), untouched, and
++  undetermined danger scopes do not raise the rank. Neither rule alters the
++  underlying audit obligation or integration authorization. On bundle import,
++  `debt-importance-declared` requires `debt-input` or `waiver` authority.
++
++  QUEUES AND FILTERING. `arc query --debt`, `arc inbox`, `arc catchup`, and
++  `arc workspace backlog` share one queue order: effective importance
++  (`critical`..`low`), then deficit kind (`nothing-read`..`findings-deferred`),
++  then `below-floor` reads within `ineligible-review`, then oldest declaration
++  first, then `change_id`. Narrow `arc query --debt` with repeatable
++  `--importance <rank>` or `--min-importance <rank>`. `arc show`, `arc
++  status`, `arc check`, `arc explain`, and JSON views expose effective `rank`,
++  `source` (`declared`, `danger`, `default`), `declared`, `danger`, and
++  `debt_importance_history` (on `arc show --json`).
++
+ REVIEW CLEARANCE
+   Without `[policy] review_clearance = "assessed"`, identity, independence
+   and the existing assessment-independence checks decide; an assessment's
+@@ -3840,6 +4167,133 @@
+   weaker of two options — neither reachable by a reader who has not written
+   the diff.
+ 
++FINAL REVIEW ROUND
++  Set `[review] rounds = N` in destination policy, use a plan policy block
++  (a fenced `arc-policy` block containing `[review]` with `rounds = N`,
++  `final_round_max_lines = N`, or both after the plan title), or pass
++  `--review-rounds N` at `milestone start` or `begin`. N is positive. An
++  explicit change value wins, then the plan captured by the reviewed
++  patchset's brief, the matching local milestone default captured at opening,
++  and the repository policy; imported openings and briefs require `Role::Waiver`
++  to override destination policy. Without a declaration the ordinary review
++  route applies for integration authorization (`reviewed_with_findings` stays
++  opt-in), while `arc status` and `arc inbox` apply a built-in 2-round
++  read-side routing loop brake (`routing_review_rounds = 2`) that hands open
++  changes to `lead` after two distinct change-request patchsets rather than
++  auto-dispatching another reviewer or implementer round. Override any cap
++  for one change without editing config files via `arc begin --review-rounds
++  <N|unlimited>` or mid-change via `arc review-rounds <change> <N|unlimited>
++  [--reason TEXT]` (lead-only; requires `Role::Waiver` on import; on undeclared
++  repositories setting a count mid-change extends only the routing brake and
++  never enables `reviewed_with_findings`). Arc counts distinct patchsets with
++  eligible change requests. A later verdict can still supersede a request.
++
++  Optional `[review] final_round_max_lines = N` (positive integer, no default,
++  no new-file cap; layered minimum-wins across project and operator policy)
++  caps changed lines in an unreviewed final-round fix range. It accepts the
++  same four sources and precedence (`begin --final-round-max-lines N`, plan
++  `arc-policy`, `milestone start --final-round-max-lines N`, destination
++  policy) with the same lead-only CLI and `Role::Waiver` import rules.
++  Undeclared projects are unaffected.
++
++  At or beyond the final round, the current authoritative change request
++  must name at least one blocking finding at its patchset. Each blocking
++  finding must be resolved or deferred. A newer snapshot can contain the
++  recorded repair commits with the same base and brief. Arc recomputes the
++  unreviewed fix range (`reviewed.head..latest.head`) directly from Git
++  (`--no-renames`, never from recorded footprints) and disqualifies
++  `reviewed_with_findings` if the fix range cannot be diffed, touches any
++  brief-excluded path (`unaffected` or `deferred` under any `siblings` mode,
++  honoring waiver-guarded exclusion persistence across briefs), touches any
++  newly entered declared `[danger]` path absent from the reviewed patchset's own
++  diff (`merge_base(reviewed.base, reviewed.head)..reviewed.head`), or exceeds
++  an effective `final_round_max_lines` limit (`insertions + deletions` from
++  `git diff --numstat --no-renames`; binary files contribute 0 lines and remain
++  guarded by brief exclusions and `[danger]`, failing closed on Git error). When
++  disqualified, the `review-round-limit` advisory names the disqualifying paths
++  or line count and limit and both exits: revert or shrink the edit or defer
++  the finding to a live home, or take an ordinary review pass. At or past the
++  declared round limit, `arc status` reports `review_rounds_completed` (and
++  `next_action = triage_round_limit` when disqualified without another blocker)
++  and `arc inbox` suppresses `needs-review` once `reviewed_with_findings` is
++  integrate-ready or routes remaining `needs-review` and `changes-requested`
++  rows to `lead` rather than `reviewer` or `implementer`. An unrelated
++  commit, a contested judgment, an external refusal and other integration
++  blockers still require action. The request retains its verdict. The
++  integration basis records the review and triage, and integration derives
++  `findings-deferred` debt. A missing-review waiver is a separate route.
++
++  The lead records a deferral with `arc resolve --status deferred --to HOME`.
++  HOME names an available `[project::]series:item`, a hot open todo or
++  feature request, or another open change. Deferral is an explicit release
++  of a blocker and requires waiver authority on import. A review or receipt
++  can tag a finding `data-safety`, covering loss, leaks and the wrong
++  principal (`finding --tag data-safety` or `tags: ["data-safety"]`).
++  The lead must also pass `--override-data-safety REASON` to defer it.
++  Arc records the reason beside the home. `check`, `status`, `inbox` and
++  `catchup` show the handoff. A later disposition can record the follow-up
++  after integration without changing the recorded shipping disposition.
++  Run-end deferrals can also name work outside change findings.
++
++  Commit-bound resolutions (`resolve --status resolved --commit`) use one
++  survival check across `status`, `check`, `show`, and `findings` (text, JSON,
++  and SARIF). A cited commit survives across `git rebase` and `arc rebase` when
++  it is an ancestor of head or matches a non-merge commit in `base..head` by
++  exact Git patch-id and its fix still holds at head. Later edits are tracked
++  at the fixing site: restoring the old text or file state reopens the finding
++  and names the reverting commit; an ambiguous rewrite reopens it as unverified
++  and names the rewriting commit; a dropped or altered patch reopens it as not
++  in head. Git evidence describes content; a behavioral claim needs its own
++  check.
++
++SCOPE-DRIFT TELEMETRY
++  Each recorded patchset stores its own diff footprint (`merge_base(base,
++  head)..head` via `git diff --numstat --no-renames`): file count, insertions,
++  deletions, and sorted repo-relative paths. Footprints are purely advisory
++  telemetry — never an authorization input. Legacy patchsets without a recorded
++  footprint fall back to a live Git diff on single-change views (`snapshot`,
++  `review`, `show`, `status`, `stats`) when objects exist and omit drift
++  cleanly otherwise.
++
++  Post-review drift derives from two anchors and never treats `ps-01` as an
++  anchor before an eligible `changes-requested` verdict:
++  - Change anchor: earliest patchset on the change with an eligible
++    `changes-requested` verdict; never resets when a brief is revised.
++  - Brief anchor: earliest patchset with an eligible `changes-requested`
++    verdict sharing the latest patchset's bound brief; reported separately
++    whenever distinct from the change anchor.
++
++  Each anchor reports baseline vs current files and lines, line delta, growth
++  ratio (omitted when baseline lines are 0), newly touched paths, and newly
++  entered declared `[danger]` paths (computed only when `[danger]` is
++  declared), alongside brief version and patchsets since that brief. A derived
++  `scope-expanded` marker (never persisted) is set when the bound brief
++  changed after an earlier eligible `changes-requested` verdict with line or
++  path expansion, or when an opt-in `[policy]` advisory threshold trips
++  (`scope_growth_advisory_factor`, `scope_growth_advisory_lines`,
++  `scope_new_files_advisory`, emitting `scope-growth` advisory; see `arc guide
++  files`). When an advisory threshold trips relative to the earliest eligible
++  `changes-requested` patchset under the latest patchset's current brief
++  (`brief_advisory_triggers`), `arc status` routes non-approved open work to
++  `next_action = triage_scope_growth` (with empty `review_options`) and `arc
++  inbox` routes `needs-review` and `changes-requested` rows to `lead` rather
++  than `reviewer` or `implementer`; recording a new brief version and snapshot
++  re-bases routing while `change_anchor` and `scope-expanded` remain cumulative.
++  Scope-growth routing never blocks integration authorization. `arc catchup`
++  derives `scope-expanded` strictly from recorded footprints and ledger events
++  without spawning per-change Git diffs.
++
++IDENTICAL REPLAY
++  `arc rebase` can carry a local approval through an identical replay, including
++  a successful `git rebase` fallback. Arc checks the old and new object and
++  mode on every changed path, uses the same brief and preserves authorship.
++  Git's fallback must also reproduce each linear commit's edit in order.
++  A changed edit, an attribution override or a continuation performed
++  outside the invocation needs its own review. The basis records
++  `replayed-identical`, the approving verdict and both bases. Gates must
++  answer for the tree that will ship. Composed `arc land` batches establish
++  replay identity in their guarded attempt. See `arc guide change-landing`.
++
+ RECEIPTS
+   A delegated reader that cannot write to the ledger returns its reading as
+   an `arc-review-receipt/1` file. `arc receipt template --verdict <change>...`
+@@ -3856,11 +4310,21 @@
+   clearance and assessment binding judge an item exactly as they judge a
+   hand-recorded read.
+ 
+-  A receipt-wide error refuses everything and writes nothing. An item error
+-  refuses that item alone, and the exit is 1 when any item was refused. An
+-  item is refused when its subject no longer matches, when a verdict, finding
+-  or disposition was recorded after the template, or when it contradicts
+-  itself; a contradiction is refused, never repaired by editing the report.
++  A receipt-wide error refuses everything and writes nothing. The template's
++  `vocabulary` lists the accepted closed-set values (`verdict`, `causes[]`,
++  `findings[].severity`, `findings[].tags[]`, `dispositions[].disposition`;
++  older templates listing only `findings[].severity` remain accepted). An item
++  error refuses that item alone, naming the failing JSON field path (such as
++  `items[0].causes[0]`), and the exit is 1 when any item was refused. An item
++  is refused when its subject no longer matches, when a verdict, finding or
++  disposition was recorded after the template, or when it contradicts itself;
++  a contradiction is refused, never repaired by editing the report. When
++  `causes` holds unrecognized free-text strings (such as finding titles) and
++  the item has no contradiction or other invalid field, those strings are
++  dropped while keeping the raw receipt bytes unmodified in custody, recording
++  the verdict and findings (valid `ReviewCause` values still enforce their
++  contradiction rules), and reporting the dropped strings as item warnings and
++  `dropped_causes` in `arc-receipt-result/1`.
+   A read that clears nothing is recorded and reports its bar. Dispositions
+   publish inside the read's own event, which stamps store format 7. Rerunning
+   a receipt prints the event of each identical item published by the same
+@@ -3998,11 +4462,13 @@
+       Witness: none (<REASON>)    explicit exemption with a non-empty
+                                   parenthesised reason; cannot mix with named
+                                   witnesses
+-      Change-size: interface      selects a gate's declared `interface_budget`;
+-                                  any other value is refused
++      Change-size: interface      selects a gate's declared `interface_budget`
++                                  (or ordinary `budget` when omitted); any
++                                  other value is refused
+     Invalid, empty, multiline, mixed, or excessive (> 3 distinct) declarations
+-    refuse `arc verify`, `arc check`, `arc integrate`, and `arc land`, and
+-    report as `gate-trailers-invalid` in `arc doctor`.
++    refuse `arc verify`, `arc check` (raising `gates-not-green`, exit 5, in
++    `gate_declaration_errors`), `arc integrate`, and `arc land`, and report as
++    `gate-trailers-invalid` in `arc doctor`.
+     Valid declarations bind into verification-reuse identity, so changing
+     `Witness:` or `Change-size:` trailers invalidates prior passes even at an
+     unchanged tree. Executed gates receive `ARC_WITNESSES` (newline-separated
+@@ -5500,7 +5966,8 @@
+     implementer may not record a verdict, an external verdict, `resolve`,
+     `hold`, `release-hold`, `audit`, `debt`, `close`, or `integrate`. A
+     reviewer may not run `debt`, `close`, or `integrate`. Recording a brief
+-    or a budget suspension (`arc gates suspend`) is a lead's. An unset role is `lead`, with full access.
++    or a budget suspension (`arc gates suspend`) is a lead's; `arc gates resume`
++    is open to any role. An unset role is `lead`, with full access.
+ 
+ EXIT CODES
+   forge observe exits 0 for admitted complete, truncated or failed reads and
+@@ -5519,8 +5986,11 @@
+     `arc check` exits 2 while a blocking finding is open.
+     `arc check` exits 3 when no valid approval covers the current head.
+     `arc check` exits 4 while a hold is active.
+-    `arc check` exits 5 when a required gate is not green at the head or its
+-      effective budget declarations are invalid (`arc guide gates`).
++    `arc check` exits 5 (`gates-not-green`) when a required gate is not green
++      at the head, its effective budget declarations are invalid
++      (`budget_errors`; `arc guide gates`), or gate trailers (`Witness:`,
++      `Change-size:`) or target-branch `invariants` lists are invalid
++      (`gate_declaration_errors`; `arc guide contributions`).
+     `arc check` exits 6 for a closed change, a missing branch, or a target
+       branch that cannot be resolved.
+     `arc check` exits 7 while a prerequisite change is unresolved.
+@@ -5534,6 +6004,26 @@
+       requires rebasing; it shadows 14 when both are present.
+     `arc check` exits 12 when a declared acceptance probe is not
+       discriminating.
++    `arc check` exits 22 (`siblings-unchanged`) when the current patchset's
++      bound brief declares `siblings = "enforce"` and at least one declared
++      `changed` path in its `siblings` fenced block was untouched in the
++      patchset's own diff (`merge_base(base, head)..head`), or when the
++      enforced `siblings` block, merge base, or git diff cannot be evaluated;
++      in precedence it follows 12 (`acceptance-probes-not-green`) and precedes
++      24 (`siblings-excluded`), 23 (`items-unproved`), and 4 (`hold-active`).
++    `arc check` exits 24 (`siblings-excluded`) when the effective enforced
++      `siblings` contract (including unwaived enforced exclusions carried from
++      earlier briefs) has at least one touched `unaffected` or `deferred` path
++      in the patchset's own diff, or when carried-over enforced exclusions
++      cannot be evaluated; in precedence it follows 22 (`siblings-unchanged`)
++      and precedes 23 (`items-unproved`) and 4 (`hold-active`).
++    `arc check` exits 23 (`items-unproved`) when a standing item in an active
++      local progress series with effective `proof = required` is linked to the
++      change and lacks a covering discriminating acceptance probe on the
++      current patchset's brief, or when this project's journal cannot be
++      resolved or exists but cannot be read (`proof_check_error`); in
++      precedence it follows 24 (`siblings-excluded`) and precedes 4
++      (`hold-active`).
+     `arc check` exits 13 while the change declares it is iterating.
+     `arc check` exits 14 when the tree a merge would ship has no gate
+       evidence; a `not-admitted` run is none.
+@@ -5610,6 +6100,8 @@
+     A repeat of a recorded source item writes nothing, prints the existing
+       entry, and exits 0.
+     A spooled write prints `spooled: <path>` and exits 0.
++  For how exits 12, 22, and 23 gate bounded-plan slices, see
++  `arc guide bounded-plans`.
+ 
+ FILES
+   User config is `<ai-home>/arc/config.toml`. The AI home defaults to
+@@ -5649,12 +6141,17 @@
+     [policy] debt_count_threshold = <n>          debt turns advisory past n
+     [policy] debt_age_threshold_seconds = <n>    or once the oldest is older
+     [policy] worktree_free_floor_bytes = <n>     `arc begin` warns below it
++    [policy] scope_growth_advisory_factor = <f>  advisory ratio (> 1.0) vs change anchor
++    [policy] scope_growth_advisory_lines = <n>   advisory added-line floor before factor fires
++    [policy] scope_new_files_advisory = <n>      advisory new-path count since change anchor
+     [policy] tiebreak_reviewers = [{ model = "reader#xhigh", since = "<RFC 3339>" }]
+       Dated elections: arc guide debt-review
+     [policy] review_clearance = "assessed"       what clears: arc guide debt-clearance
+     [danger] paths = ["<glob>"]                  `*` in a segment, `**` across
+     [danger] acknowledged_safe = ["<glob>"]
+     [danger] source_roots = ["<dir>/"]           every file inside is classified
++    [review] rounds = <n>                        final review round; arc guide repair
++    [review] final_round_max_lines = <n>         opt-in max fix-range lines (min wins)
+     [review] checklist = ["<item>"]              printed by `arc show`
+     [contribution] history = "squash" | "preserve"
+     [defaults.change] checkout = "worktree", branch_prefix = "arc/"
+@@ -5840,6 +6337,10 @@
+   publication history cites them; an operator may release one deliberately
+   with `git update-ref -d`.
+ 
++  Cross-repository `lands-with` relations resolve partner repositories through
++  the workspace registry under the active AI home (`ARC_SANDBOX` honored) and
++  stamp store format 15 when written or imported.
++
+ GATES
+   `arc gates [--json]` lists every declaration on this tree beside its cost
+   across changes, from per-change verification events. Declarations include
+@@ -5872,9 +6373,8 @@
+   or null; protected inputs follow `arc guide base-passes`.
+   Inert paths are not unclaimed.
+ 
+-  Budget history, initialization, measurement and overrun reports are specified
+-  in `arc guide gate-costs`; the rules and method are in `arc guide gate-rounds`;
+-  raises are specified in `arc guide gate-raises`.
++  See `arc guide gate-costs` (history, init, measure, overruns),
++  `arc guide gate-rounds` (rules, method) and `arc guide gate-raises` (raises).
+ 
+   `arc workspace gates [--json] [--under PATH|--here|--global] [--retired]`
+   lists each registered project's declarations and its own ledger's costs,
+@@ -5908,9 +6408,13 @@
+                                         its tree; omitted: "tree", as an
+                                         older arc reads it
+ 
+-  A `bypass` key has no effect: doctor reports it and check warns to remove it.
+-  Unknown `.arc/gates.toml` keys refuse. `interface_budget` requires `>= budget`;
++  `bypass` has no effect (doctor reports, check warns); unknown keys refuse.
++  `interface_budget` needs `budget` and `>= budget`; under `Change-size:
++  interface`, omitted `interface_budget` falls back to `budget` and on a
++  stricter layer caps any wider `interface_budget` at that layer's `budget`.
++  `[budget] total` sums ordinary `budget` only, never `interface_budget`.
+   `invariants` reads target's list and binds reuse (`arc guide contributions`).
++  `[probes]` sets default bounds and `test_paths` (`arc guide probes`).
+ 
+   Budget durations accept positive whole milliseconds with ms, s, m or h
+   units, including decimal forms such as 2.5s and 0.001s. Overflow and precision
+@@ -5962,44 +6466,30 @@
+   excuses and copied work adopt store format 12 before publication or
+   import; readers through format 11 refuse it.
+ 
+-  A ledger adopts store format 9 before gate verification or reuse under any
+-  budget declaration, including a total with missing individual budgets,
+-  before writing budget-bearing evidence or authorization, or when an
+-  import consumes budget declarations, evidence or authorization. Older
+-  executables supporting formats through 8 refuse that ledger. Reads alone do
+-  not adopt it; budget-free writes retain the ordinary event envelope and
+-  ledger format.
+-  Every path that accepts gate evidence judges it against the budget in force:
+-  verify, status, integrate, accept, land, candidate selection and promotion,
+-  and publication.
+-  A passing verify line names either its busy-host reference, work and other
+-  processes' share, or `Pass (over budget, ran ... of ...)` for a refusal;
+-  its recorded outcome remains a pass.
++  A ledger adopts store format 9 (refused through format 8) before gate
++  verification, reuse, writes or imports involving budgets (including a total
++  with missing individual budgets); reads alone and budget-free writes keep the
++  prior format. Every path accepting gate evidence judges budgets in force:
++  verify, status, integrate, accept, land, candidate verify/selection/promotion
++  and publication. Passing verify lines name busy-host reference/work/other
++  share, or `Pass (over budget, ran ... of ...)`; raw outcome stays pass.
+ 
+   `arc gates suspend --for DURATION | --until RFC3339 --reason TEXT [GATE]...`
+-  sets budget judgement aside on the operator's word. It records the actor,
+-  reason, start, end and gates on this ledger; no GATE covers every gate. It
+-  ends at most 24h after it starts: a suspension answers a loaded host, and a
+-  longer one would stand in for the declared budget. `arc gates resume` ends
+-  those in force.
+-  While one covers a gate, a passing run over its budget is accepted
+-  wherever integration evidence is judged, as of the moment of judgement: a
+-  receipt recorded earlier counts, and once the suspension ends the same
+-  receipt is refused again. Nothing else changes. A failing gate fails. A
+-  missing budget, an excessive sum or a total over the operator ceiling
+-  still blocks. Raises keep their rules. Publication judges strictly.
+-  The verdict is `suspended`, with the suspension in budget.suspension on
+-  status, check and show rows; the verify line reads `accepted over budget`
+-  and names it. A run recorded under one keeps that verdict and, like an
+-  excused run, never becomes a reference, raise evidence or a base-pass
+-  seed. `arc gates` counts suspended runs and names the last. `arc gates`,
+-  `arc status` (budget_suspensions) and `arc catchup` name each suspension
+-  in force with its end and reason; one that ended says nothing.
+-  A suspension binds the ledger that recorded it. Export leaves it behind,
+-  and a copy reaching another ledger accepts nothing there: a store honours
+-  only its own. Receipts travel with their recorded verdict and the receiver
+-  judges them by its own budgets. Suspensions and runs recorded under them
+-  adopt store format 13; readers through format 12 refuse it.
++  records a ledger-local budget suspension (actor, reason, start, end, gates;
++  max 24h; no GATE covers all); `arc gates resume` ends active suspensions.
++  While covering a gate, passing over-budget runs are accepted wherever
++  integration or candidate evidence is judged (verify, status, check, integrate,
++  accept, land, candidate verify/select/promote) at judgement time: earlier
++  receipts count, and ending the suspension refuses them again. Failing gates,
++  missing budgets, excessive sums, operator ceilings and raise rules still
++  apply; publication stays strict. Verdict is `suspended` (`budget.suspension`
++  on status/check/show; verify prints `accepted over budget`). Suspended runs
++  never seed references, raises or base passes. `arc gates` counts them and
++  names the last; `arc gates`, `arc status` (budget_suspensions) and
++  `arc catchup` list active suspensions with end and reason. Export drops them
++  and foreign copies accept nothing; receivers judge receipts by their own
++  budgets. Suspensions and runs under them adopt store format 13 (refused
++  through format 12).
+ 
+   A gate command exits 75 (`EX_TEMPFAIL`) to say it did not run, which arc
+   records as `not-admitted`. Both are described in `arc guide change-gates`.
+@@ -6112,9 +6602,16 @@
+   head's tables, naming both. The declaration in force, adopted or required
+   by the head included, is what a gate's evidence identity and receipts carry
+   before the change lands, so a pass under another declaration, including an
+-  unconfined pass, cannot silently remain green. A closed change uses its
+-  destination branch's current table. Measurement and budget init can run working-copy commands,
+-  but use the associated change's declaration in force. A free checkout uses
++  unconfined pass, cannot silently remain green. For a closed change's
++  declarations (`status`, `show`, `check`, `explain`), project `[confine]` is
++  pinned to closure `target_before` (falling back to the destination branch's
++  current head when closure recorded none), combined with the operator's
++  current file and the closed head's adoption and `required` rules (`arc guide
++  change-integration`). Checkout-scoped commands (`gates measure`, `gates
++  init`, changelog renderers, slot commands) run from a checkout on a closed
++  change's branch use the destination branch's current table combined with the
++  operator's; on an open change's branch they use that change's declaration in
++  force. A free checkout uses
+   the one in force for the primary checkout's recorded owner. An unowned primary checkout uses its
+   committed branch. Otherwise destination resolution refuses and asks for a
+   run from the destination checkout or `arc verify <change>`.
+@@ -6565,6 +7062,8 @@
+   - A fix that needs a second session is filed as its own work, with the
+     measurement that justifies it, by
+     `arc journal todo <topic> --body-file <path>`.
++  For how landing witnesses sit alongside slice acceptance probes and on-demand
++  area suites in bounded plans, see `arc guide bounded-plans`.
+ 
+ GATES TOGETHER
+   A gate declaring concurrent = true may share a batch with other consenting
+@@ -6987,29 +7486,31 @@
+   the project's build, as for path-stable storage.
+ 
+ PROGRESS
+-  `arc progress` answers "where does this series of work stand?" for whoever
+-  asks. It is pulled, never pushed: a command prints it only when asked
+-  for it, and no status, check, catchup, advisory or hook carries a line of
+-  it. The
++  `arc progress` (alias: `arc series`) answers "where does this series of work stand?" for whoever
++  asks. Reports are pulled, never pushed: `status`, `check`, `catchup`,
++  advisories and hooks never print series summaries; only opt-in
++  `proof = required` items in active local series surface in readiness as
++  `items-unproved` until covered by a discriminating probe. The
+   journal's own history, read by name (`arc journal catchup` and
+   `arc journal events`), lists item edits as the journal events they are.
+ 
+   A series is a journal artifact of kind `progress`, written by
+-  `arc progress start <topic> --title T [--follows <plan>] [--item T]...`.
++  `arc progress start <topic> --title T [--follows <plan>] [--proof required|none] [--item T]...`.
+   It needs no plan; `--follows` records the one it follows. Its items are
+   journal events on it, one per edit, each with its time; nothing is
+   rewritten. Items have short ids (`i1`, `i2`, ...) that survive renames.
+   Edits, each one call on `<series>`, named by filename or topic:
+-    add <title> [--before|--after <item>] [--from [<project>::]<file>] [--wave W] [--on REF]...
++    add <title> [--before|--after <item>] [--from [<project>::]<file>] [--wave W] [--on REF]... [--proof required|none]
++    add --from-tsv <file|-> [--dry-run]
+     rename <item> <title>                   move <item> --before|--after <item>
+     drop <item> --reason R                  done <item> [--by <artifact|cp>] [--note N]
+-    reopen <item> [--note N]                link <item> [<project>::]<change>
+-    unlink <item>                           source <item> [<project>::]<file>
+-    unsource <item>                         waves add|rename|move|remove ...
+-    wave <item> <wave>                      unwave <item>
+-    depend <item> --on <ref>                undepend <item> --on <ref>
+-    wait <item> <discussion> --question Q   unwait <item>
+-    split <item> --into T --into T... --reason R [--wave W]
++    reopen <item> [--note N]                link <item> [--item <item|series:item>]... [<project>::]<change>
++    unlink <item>                           proof [<item>] <required|none> [--item <item>]
++    source <item> [<project>::]<file>       unsource <item>
++    waves add|rename|move|remove ...        wave <item> <wave>
++    unwave <item>                           depend <item> --on <ref>
++    undepend <item> --on <ref>              wait <item> <discussion> --question Q
++    unwait <item>                           split <item> --into T --into T... --reason R [--wave W]
+     transfer|defer <item> --to [<project>::]<target> [--wave W] --reason R
+   Items take no generic correction; each edit has its reversal. `reopen`
+   undoes `drop` and `done` alike, for any item; a reopened linked item reads
+@@ -7025,6 +7526,19 @@
+   ledger's. Optional `--by <target>` on `done` cites the resolving bare
+   `conclusion` or `decision` filename of this journal, or a recorded
+   checkpoint name of this repository's ledger.
++
++  Bulk import. `arc progress add <series> --from-tsv <file|-> [--dry-run]`
++  adds items atomically from UTF-8 tab-separated rows (skipping blank lines
++  and `#` comments; `-` reads stdin). Columns are `title`, `source`
++  (`[project::]file`), `wave` (declared), `depends` (comma-separated
++  existing, intra-file `i<N>`, `<series>:<item>`, or
++  `<project>::<series>:<item>` refs), and `proof` (empty, `required`, or
++  `none`); an optional header row maps columns by name (requiring `title`),
++  and omitted trailing columns default to empty. Every row and dependency
++  cycle is validated before writing; any error or empty file refuses the
++  whole import naming each error. `--dry-run` validates without writing and
++  prints prospective ids and attributes. Imports emit standard `item-added`
++  and `item-depended` events.
+   `source` (and `--from` on `add` or `start`) binds an item to its originating
+   journal artifact (`todo`, `feature-request`, `plan`, or `handoff`), either a
+   bare filename in this journal or `<project>::<file>` in another registered
+@@ -7032,26 +7546,53 @@
+   `open`, `consumed`, `archived`, `absent`, or `unknown` (unreadable foreign
+   journal) and flags drift only when a `done` or `integrated` item's non-plan
+   source filing remains live and `open`.
+-  `arc begin <slug> --item <series>:<item>` links when the change
+-  opens, checking the item before anything is written; `start` ends by
+-  naming that call. When that item carries a `--from` source that is still
+-  open and actionable, `begin` propagates it as `--from-journal` if none was
+-  passed, or refuses if an explicit `--from-journal` names a different
+-  artifact.
++  `arc begin <slug> --item <series>:<item>` (repeatable across one or more
++  series) links when the change opens, checking every item before anything is
++  written and refusing duplicates or items linked to open/integrated changes;
++  `start` ends by naming that call. When linked items carry open actionable
++  `--from` sources pointing to one artifact, `begin` propagates it as
++  `--from-journal` if none was passed; two or more distinct open actionable
++  sources refuse naming them so the caller chooses via `--from-journal`. An
++  explicit `--from-journal` must agree with the items' recorded sources.
+   On an unlinked `open` item, the report surfaces live advisory pre-change
+   ownership (`claimed`, with `◈` in the terminal view) when either a live
+   `arc journal lane open --item <series>:<item>` targets the item or an active
+   `arc claim` holds its `--from` source artifact; the `claimed` count overlaps
+-  `open`. `link` names a change of this project, or
+-  `<project>::<change>` one of another registered project by slug or label;
+-  the link records that project's slug, and the item then reads that
+-  project's ledger exactly as a local link reads this one's, the row naming
+-  the project beside the change. An unregistered project, or a ledger of it
++  `open`. `link` attaches one or more items of a series to a change of this
++  project or `<project>::<change>` of another registered project (pass extra
++  items with repeatable `--item <item>`; comma-separated lists are refused;
++  every item validates before any event is written). Multiple items across one
++  or more series may link to the same change, and each derives its stage from
++  that ledger. An unregistered project, or a ledger of it
+   that cannot be read, makes that item `unknown` and fails nothing. A link
+   replaces an item's link only when that change closed without integrating,
+   judged from the ledger holding it, and only while the link is still the
+   one the command read.
+ 
++  Opt-in per-item proof enforcement. A series defaults to `proof = none` and
++  imposes no extra check unless opted in via `start --proof required`,
++  `add --proof required`, or `proof <series> [<item>] required|none`.
++  A standing item's effective mode is `item.proof.unwrap_or(series.proof)`:
++  an item on a `required` series may opt out with `--proof none`, and one on
++  a `none` series may opt in with `--proof required`. Proof checking is
++  local-journal-only: readiness inspects only active, unretired progress
++  series in this project's journal; items in other projects' series are never
++  proof-checked. When no local journal directory or `events.jsonl` exists yet,
++  no series exist and nothing changes; historical and as-of replays without a
++  live checkout skip the local-journal check. When the local journal cannot be
++  resolved or exists but cannot be read or parsed, readiness fails closed with
++  exit 23 (`items-unproved`) and records the reason in `proof_check_error`.
++  When an open change is linked to any standing local item
++  requiring proof, readiness requires at least one discriminating acceptance
++  probe on the current patchset's brief bound to that item (`arc brief --for`
++  or `--probes-json` `items`; `arc guide probes`). Until covered and
++  discharged, `arc check` and `arc integrate` refuse with exit 23
++  (`items-unproved`, after exit 12 and before exit 4), and `status`, `check
++  --json`, and `show --json` list `unproved_items`. After integration,
++  `arc progress` and `arc milestone` report `proof` (`required` on the series),
++  `proof_required`, `proved`, and `proved_by` in JSON, `[proof: required]` on
++  headers/overrides, and `proved by <probes>` in terminal and `--plain` output.
++
+   An item waits on a person through a journal question: pose it on a
+   discussion (`arc journal question`), then tie it to the item with
+   `wait <item> <discussion> --question <id>`. The discussion is a bare
+@@ -7110,10 +7651,11 @@
+   items), and `arc watch <series> --until item-ready|wave-done [--wave W]`
+   waits on the workspace feed until a ready item or completed wave appears.
+ 
+-  `arc progress` prints every series of this project that is not retired, in
+-  full, one block per series; `arc progress <series>` narrows to one and
+-  reads a retired series too. After the local blocks come any open journal
+-  questions that wait on a person.
++  `arc progress` and `arc progress list` (`--plain`, `--json`, `--ready`)
++  print every non-retired series of this project in full, one block per
++  series; `arc progress <series>` narrows to one and reads a retired series
++  too. After the local blocks come any open journal questions waiting on a
++  person.
+ 
+   One report prints in three forms. The default is a view for a person. A
+   series is its title, a bar of twenty cells shared in proportion between
+@@ -7191,9 +7733,9 @@
+   pushed into `status`, `check`, `catchup`, `journal open`, or hooks.
+ 
+   A milestone is a journal artifact of kind `milestone`, started with:
+-    arc milestone start <topic> --title T [--follows <plan>] [--wave ID[=TITLE]]... [--advisory-waves]
++    arc milestone start <topic> --title T [--follows <plan>] [--wave ID[=TITLE]]... [--advisory-waves] [--brief-scaffold S] [--must-read L]...
+   Edits are append-only journal events on `<milestone>` (by filename or topic):
+-    wave add <id> [--title T] [--before|--after W] [--soft|--gated]
++    wave add <id> [--title T] [--before|--after W] [--soft|--gated] [--after-question D:Q]
+     wave rename <id> <title>                wave move <id> --before|--after W
+     wave remove <id>
+     track add [<project>::]<series> [--role critical|sideband] [--label L] [--before|--after T]
+@@ -7207,6 +7749,19 @@
+   `milestone` (`arc --role ROLE milestone track add ...`). A closed milestone
+   leaves the default listing, remains readable by name, and refuses writes.
+ 
++  Contract defaults. `arc milestone start` accepts `--brief-scaffold <name>`
++  (validated against `.arc/templates/<name>.md` and built-ins at write time)
++  and repeatable `--must-read <locator>` (validated under `arc brief
++  --must-read` locator rules). When `arc begin --item` opens a change targeting
++  any item on a local track of one or more open milestones, it records their
++  scaffold and deduplicated union of `--must-read` locators on the change,
++  refusing before opening if two matching open milestones declare different
++  scaffolds. The change's first `arc brief` applies that scaffold when
++  `--scaffold` is omitted (an explicit `--scaffold` wins) and merges the
++  inherited `--must-read` locators with any passed on the command; subsequent
++  brief rewrites follow normal brief rules. Closed milestones and foreign
++  tracks do not contribute defaults.
++
+   Tracks, waves, and readiness. A milestone owns no parallel item store: slices
+   live in each attached `arc progress` series. Every track is `critical`
+   (default) or `sideband`. Milestone completion counts and percentage cover
+@@ -7217,9 +7772,16 @@
+   with `--gated`). A gated wave blocks open items on `critical` tracks until
+   every standing item in earlier declared waves across all `critical` tracks is
+   `integrated` or `done`; an unreadable critical track holds later gated waves
+-  conservatively as `unknown`. `--ignore-waves` bypasses wave barriers at read
+-  time while keeping explicit item prerequisites. `--ready` narrows the output
+-  to currently claimable items while preserving full counts.
++  conservatively as `unknown`. A gated wave may also declare
++  `--after-question <discussion>:<question>` naming a local discussion (by bare
++  filename or topic) and question id; refused on `--soft` waves or on
++  `--advisory-waves` milestones without `--gated`. Until that question has a
++  standing answer in this project's journal, that wave (including wave 0) and
++  any later gated waves block open items on `critical` tracks; answering the
++  question (`arc journal answer`) opens the gate. `--ignore-waves` bypasses
++  wave ordering and wave question barriers at read time while keeping explicit
++  item prerequisites. `--ready` narrows the output to currently claimable items
++  while preserving full counts.
+ 
+   Deferral. `arc milestone defer` resolves the source and destination tracks in
+   two open milestones and delegates to `arc progress transfer`, preserving the
+@@ -7236,6 +7798,118 @@
+   milestones in the same three forms (`arc-workspace-milestones/1`);
+   `arc workspace report` and `arc workspace watch`, given `--milestones`,
+   carry each project's active milestones as `projects[].milestones`.
++  For using milestones as a bounded-plan runtime, see `arc guide bounded-plans`.
++
++BOUNDED PLANS
++  Bounded multi-slice plans map onto existing Arc surfaces with no new journal
++  kind or top-level verb. Each owning topic holds its full contract; this topic
++  connects the pieces for a lead running a sliced plan from intake to close.
++
++  Ledger as a progress series (`arc guide progress`, `arc progress --help`):
++    Start a series linked to the plan with
++    `arc progress start <topic> --title <title> --follows <plan>`
++    (adding `--gated-waves`, `--wave <id=title>`, and `--proof required|none`
++    as needed). Import a planner's ledger table atomically with
++    `arc progress add <series> --from-tsv <file>` (or `-` for stdin; preview
++    without writing via `--dry-run`). Any invalid row or dependency cycle
++    refuses the whole import with all errors collected and leaves
++    `events.jsonl` unchanged. Order slices with `arc progress waves` and
++    `arc progress depend`; inspect claimable work with `arc progress --ready`.
++    Close every item explicitly: linked changes integrate, non-code work closes
++    with `arc progress done`, superseded work closes with `arc progress drop`,
++    deferred work moves with `arc progress transfer`, and the completed series
++    closes with `arc journal conclusion <topic> --body-file <file>` and
++    `arc progress retire`.
++
++  Checkpoints as questions (`arc guide questions`, `arc guide milestones`):
++    Pose a bounded checkpoint packet on a discussion with at least two options:
++    `arc journal question <file> --placement opening|closing --option <opt-a> --option <opt-b> --body-file <file>`
++    and record delivery with `arc journal delivered <file> --question <id> --to person`.
++    Hold waiting slices individually with `arc progress wait`, or gate open
++    critical-track items in a milestone wave (including wave 0) and later gated
++    waves with
++    `arc milestone wave add <milestone> <id> --after-question <discussion>:<question>`
++    (sideband tracks remain eligible; see `arc guide milestones` for the full
++    wave-readiness rule). Answering the question (`arc journal answer`) opens
++    the gate. A skipped checkpoint is never recorded as passed; record owed
++    follow-up explicitly.
++
++  Milestones as multi-track runtime (`arc guide milestones`, `arc milestone --help`, `arc begin --help`):
++    Compose one or more progress series under
++    `arc milestone start <topic> --title <title> --follows <plan> --wave <id=title> --brief-scaffold bounded --must-read <locator>`
++    and attach series with `arc milestone track add`. Critical-track waves are
++    gated by default; `--ready` lists claimable work across tracks. Opening a
++    change with `arc begin <slug> --item <series>:<item>` (repeatable across
++    one or more local series) inherits the enclosing open local milestone's
++    `--brief-scaffold`, `--review-rounds`, `--final-round-max-lines`, and
++    `--must-read` locators onto the change (explicit flags override defaults;
++    `--must-read` merges and deduplicates). Defer unfinished slices across
++    milestones with `arc milestone defer` and close with `arc milestone close`.
++
++  Bounded briefs, checked siblings, and per-item proof (`arc brief --help`, `arc guide probes`, `arc guide progress`, `arc guide exit-codes`):
++    Enforcement is opt-in per scaffold or per series/item; undeclared projects
++    are unaffected. Inspect the built-in contract with
++    `arc journal scaffolds --show bounded`.
++    - Required sections: `arc brief <change> --scaffold bounded --body-file <file>`
++      validates that the caller's body supplies non-empty `Ledger`, `Siblings`,
++      `Scope`, `Out of scope`, and `Acceptance` sections outside HTML comments.
++    - Checked siblings: a brief may include at most one fenced `siblings` block
++      (`changed <path>`, `unaffected <path> -- <reason>`, or
++      `deferred <path> -> <[project::]series:item>`, using literal files or
++      directory prefixes, no globs; exact-path directive contradictions are
++      refused at brief write). Evaluation diffs the patchset's own commits
++      (`merge_base(base, head)..head`) with `--no-renames` (so both old and new
++      paths of a rename count as touched) and classifies each touched path by
++      longest matching prefix. Under `siblings = "enforce"` (including
++      `bounded`), the block is required at write time and any declared `changed`
++      path untouched in the patchset's own diff blocks readiness with exit 22
++      (`siblings-unchanged`), and any touched `unaffected`/`deferred` path
++      blocks readiness with exit 24 (`siblings-excluded`, naming each path's
++      reason or deferred target and advising revert or `arc brief`). In
++      advisory mode, touched excluded paths emit an `excluded-scope-touched`
++      advisory without blocking readiness, while still disqualifying unreviewed
++      final-round repair commits (`arc guide repair`). Relaxing or dropping an
++      earlier brief's `unaffected`/`deferred` exclusion takes effect only when
++      the later brief holds waiver authority (local briefs always satisfy it;
++      imported briefs require `Role::Waiver`). Unmatched paths report in
++      `undeclared_scope`, and legacy conflicting briefs resolve contradictions
++      as `changed` with a `siblings-conflict` advisory.
++    - Per-item proof: opt in on a local series (`--proof required`) or override
++      individual items (`required` or `none`) with `arc progress proof` (see
++      `arc guide progress`). Bind acceptance probes to covered items with
++      `--probe <name=cmd> --for <name=series:item>` or `--probes-json`. Each
++      linked standing item in an active local series whose effective item proof
++      mode is `required` must be covered by a discriminating probe (failing at
++      base, passing at head); any uncovered item blocks readiness with exit 23
++      (`items-unproved`). Proof scope is this project's journal only.
++      Integrated items surface `proved` and `proved_by` in `arc progress`.
++    - Readiness precedence: `acceptance-probes-not-green` (12) ->
++      `siblings-unchanged` (22) -> `siblings-excluded` (24) ->
++      `items-unproved` (23) -> `hold-active` (4).
++
++  Offline proof cost, budgets, and verification (`arc guide probes`, `arc guide gates`, `arc guide gate-costs`, `arc guide gate-rounds`, `arc verify --help`):
++    Match check cost to what it protects:
++    1. Slice acceptance and bug fixes -> offline acceptance probes bounded by
++       `--probe-budget`, `--probe-timeout`, and layered `[probes]` policy
++       (minimum effective bound wins; live tightening invalidates slower or
++       unmeasured receipts; judged with the same budget and busy-host model as
++       gates).
++    2. Area behavior -> module or area test suites run on demand outside
++       integration gates.
++    3. Named invariants -> integration gate witnesses inside fixed gate budgets,
++       proven to fail in the bad state first; trim or replace weaker checks
++       before raising a budget.
++    Run verification with explicit selectors (`arc verify <change> --all`,
++    `--gate`, or `--probe`; bare `arc verify` selects nothing).
++
++  Execution, review, and debt (`arc guide change-commands`, `arc guide debt-review`, `arc guide debt-clearance`, `arc guide contributions`):
++    Record checked premises with `arc keep`, snapshot reviewable heads with
++    `arc snapshot`, inspect readiness with `arc check`, record user-visible
++    changes with `arc changelog`, and land with `arc integrate --cleanup` (or
++    `arc land` for atomic multi-change landings). Defer review-debt clearance
++    eligibility to Arc's clearance policy and `agent-routing assess` rather than
++    hard-coding blanket model rules; declare `arc debt` whenever independent
++    review is skipped, deferred, or ineligible.
+ 
+ SCHEMAS
+   Every structured surface carries a `schema` string `<name>/<n>`. A shape
+@@ -7271,6 +7945,8 @@
+     `arc-import/1`                   arc import --json
+     `arc-integration-plan/1`         arc integrate --dry-run --json
+     `arc-landing-plan/1`             arc land --dry-run --json
++    `arc-multi-repo-landing-plan/1`  arc land <local> <proj>::<chg> --dry-run --json
++    `arc-verify-preview/1`           arc verify --dry-run --json
+     `arc-check-timings/1`            optional gate timings file; guide gate-costs
+     `arc-gate-delta/1`               gate selector stdin
+     `arc-gate-selection/1`           gate selector stdout
+@@ -7287,7 +7963,7 @@
+     `arc-journal-inventory/6`        arc journal inventory --json
+     `arc-rescue/5`                   arc rescue --json
+     `arc-review/5`                   arc review --json
+-    `arc-receipt-result/1`           arc review|audit --receipt --json
++    `arc-receipt-result/1`           arc review|audit --receipt --json (optional item `dropped_causes`, `warnings`)
+     `arc-findings/3`                 arc findings --format json
+     `arc-blocker-status/1`           arc blocker-status --json
+     `arc-metadata/1`                 arc metadata --json
+@@ -7296,8 +7972,9 @@
+     `arc-gates/1`                    arc gates --json
+     `arc-gate-paths/1`               arc gates paths --json
+     `arc-workspace-gates/1`          arc workspace gates --json
+-    `arc-stats/2`                    arc stats --json
+-    `arc-stats-by-model/2`           arc stats --by-model --json
++    `arc-stats/2`                    arc stats --json (optional `window` with `--since`/`--until`)
++    `arc-stats-by-model/2`           arc stats --by-model --json (optional `window` with `--since`/`--until`)
++    `arc-stats-reviews/1`            arc stats --reviews --json (lexical `(reviewer, author)` pairs + subtotals, `window`)
+     `arc-stats-provenance/1`         arc stats --provenance --json
+     `arc-stats-round-trip/1`         arc stats --round-trip --json
+     `arc-cost/1`                     arc cost show --json
+@@ -7324,12 +8001,12 @@
+     `arc-sandbox-diff/1`             arc sandbox diff --json
+     `arc-replica-id/1`               arc replica id --json
+     `arc-replica/2`                  arc replica status --json
+-    `arc-journal-questions/4`        arc journal questions --json
++    `arc-journal-questions/4`        arc journal questions --json; optional handle/slot/status/answer/suggestion_summary/waited_by
+     `journal-discussion/5`           arc journal discussion --json
+     `journal-source/2`               arc journal source --json
+     `arc-journal-filed/1`            arc journal filed --json
+     `arc-journal-latest/1`           arc journal latest --json
+-    `arc-journal-scaffolds/1`        arc journal scaffolds --json
++    `arc-journal-scaffolds/2`        arc journal scaffolds --json
+     `arc-checkpoint/1`               arc checkpoint show --json
+     `arc-checkpoint-list/1`          arc checkpoint list --json
+ 
+@@ -7357,6 +8034,18 @@
+   without them are valid, an older reader ignores them, and export and
+   import keep them as recorded. `arc guide gate-costs` reads them.
+ 
++  Each `patchset-added` event may carry an optional `footprint` object
++  (`files`, `insertions`, `deletions`, `paths`) derived from the patchset's
++  own `merge_base(base, head)..head` diff at recording time for advisory
++  scope-drift telemetry (`arc guide repair`). It stamps no store format, is
++  ignored by older readers, and is preserved verbatim through export, import,
++  and replay. Derived `scope_drift` objects appear on `arc-state/3`,
++  `arc-status/27`, and `arc-review/5`; `arc-catchup/12` and `arc-inbox/11`
++  carry derived `scope_expanded` on open-change rows; `arc-stats/2` carries
++  retrospective post-review expansion fields (`first_reviewed_lines`,
++  `final_lines`, `post_review_growth_factor`, `post_review_new_files`,
++  `brief_updated_after_review`).
++
+   The bypass fields in state, status, check and explain retain historical
+   judgements, including check.bypassed; gate authorization uses eligible passes.
+ 
+@@ -7427,12 +8116,24 @@
+   `.transitions/<successor>`, retained until source retirement. These files
+   are recovery evidence, separate from versioned journal events.
+ 
++  `debt-importance-declared` is an optional append-only change event that
++  stamps no store format and authorizes nothing (import requires `Facts` and a
++  matching debt event in the change's combined history). Derived `debt.importance`
++  objects (`rank`, `source`, optional `declared` and `danger`) appear on
++  `arc-state/3` (with `debt_importance_history`), `arc-status/27`, `arc-check/4`
++  (`debt_importance`), and `arc-explain/2`; flat importance fields and count
++  splits appear on `arc-inbox/11`, `arc-catchup/12`, `arc-workspace-backlog/19`,
++  `arc-workspace-report/3`, and `arc-integration-plan/1` (`debt.importance`).
++
+   Internal:
+     store format 9                   .git/arc/config.json and the change ledger
+     store format 10                  base-pass baselines and reuse evidence
+     store format 11                  measured batches and their authorization
+     store format 12                  busy-host work references and excuses
+     store format 13                  budget suspensions and runs recorded under them
++    store format 14                  recorded finding deferrals and final-round or replay authority
++    store format 15                  cross-repository lands-with declarations and withdrawals
++    store format 16                  persisted final-round repair line limits (`final_round_max_lines`)
+     `arc-accept-checkout/1`           local administrative allocation recovery
+     `arc-landing-intent/1`            landing-intents/<attempt>.json recovery
+     `arc-import-batch/1`             local atomic change import and authorization
+@@ -7485,6 +8186,13 @@
+       question.
+     arc refuses a rewrite map claiming a revision survives as a commit this
+       repository does not hold.
++    arc never lets a facts-only imported brief weaken an earlier brief's
++      `unaffected` or `deferred` exclusion or let a facts-only imported opening
++      or plan brief raise a stricter destination `final_round_max_lines` limit
++      without `Role::Waiver`, and never authorizes final-round unreviewed repair
++      commits from recorded footprints or when the Git-recomputed fix range
++      touches brief-excluded paths, newly entered declared `[danger]` paths, or
++      exceeds `final_round_max_lines`.
+ 
+   Judgements arc does not make:
+     arc records declared identities and observed models, and holds no
+@@ -7493,7 +8201,9 @@
+     arc holds no ranking of its own: it never scores the coordinates a debt
+       records, and joins or orders models only against the dated ladder a
+       destination commits for assessed clearance (`arc guide
+-      debt-clearance`).
++      debt-clearance`). Debt importance (`arc guide debt-recovery`) is an
++      explicit caller-declared label whose only automatic input is the
++      project's own declared `[danger]` judgement.
+     arc never infers an identity from a branch or a directory name.
+     arc never claims a recipient read anything.
+ 
+@@ -7655,8 +8365,9 @@
+   configuration. Git repositories, including unborn ones, already imply a
+   journal; a first journal write records their binding. Binding refuses an
+   existing binding or configured scope, arc's home, and journal directories
+-  and their descendants. A first unanchored write names bind and its target
+-  without creating them. ARC_JOURNAL_DIR writes record no binding; unset it
++  and their descendants. An unanchored refusal names `arc journal bind`, the
++  candidate slug journal path and whether it exists, without creating it.
++  ARC_JOURNAL_DIR is a per-invocation override that records no anchor; unset it
+   and use bind for a durable project. Bound directories without Git appear
+   in workspace backlog, report and pins with their journal holdings and no
+   ledger. Workspace list and inbox aggregate ledgers only.

@@ -1,0 +1,51 @@
+--- 954f2334/overview.txt
++++ c4ee5de5/overview.txt
+@@ -1,8 +1,10 @@
+ arc keeps the shared account of agentic work over plain Git: what is in progress,
+-what was decided, what remains, and what is safe to integrate.
++what was decided, what remains, and what is safe to integrate. Git owns content,
++branches and history; arc owns changes, patchsets, the journal, findings, verdicts,
++gate evidence and guarded integration.
+ 
+-Git owns content, branches and history. Arc owns changes, patchsets, the journal,
+-findings, verdicts, gate evidence and guarded integration.
++This map is complete in under 80 lines: read all of it. Depth comes one topic at a
++time. `arc guide` lists the topics; `arc <command> --help` is a command's full contract.
+ 
+ SAY WHO YOU ARE
+   eval "$(arc env)"              before writing, in every shell
+@@ -15,8 +17,7 @@
+   arc journal open               work waiting for a session
+   arc resume <change>            one change's brief, state and journal context
+   arc rescue <change>            where another session stopped; --take to take it over
+-  arc journal show <file.md>     a known artifact, live then archived; --global for
+-                                 operator records
++  arc journal show <file.md>     known artifact, live then archived; --global for operator
+   arc journal dir                only when a path itself is needed
+ 
+ RUN A CHANGE
+@@ -37,11 +38,10 @@
+   reviewer only when policy or someone requires one.
+   Under forbid_self_approval a dangerous path needs somebody else's verdict, or
+   a debt that stays owed.
+-  An approval binds its exact patchset, so a new commit needs a new snapshot and a
+-  fresh verdict. Gates must cover the tree that will ship.
++  Approval binds its patchset. An identical replay can carry it.
++  Gates must cover the tree that will ship. See arc guide repair.
+   What is owed: arc inbox, arc query --debt. Discharge it with arc audit.
+-  Findings: arc findings <change>, with --audit after integration; arc resolve
+-  disposes of one.
++  Findings: arc findings <change> (--audit after integration); arc resolve disposes.
+   A read-only reviewer's reading: arc receipt template, then --receipt.
+   arc review-ladder              import or inspect dated capability tables.
+ 
+@@ -56,8 +56,7 @@
+   arc keep                       a checked premise or rejected approach, as it arises
+   arc journal todo, arc fr       separate work; arc feedback <project> for tool friction
+   arc journal memory             project facts; --global for operator practices
+-  arc journal workbench <slug>   working material a later session or lane reads;
+-                                 a cache directory holds only what can be rebuilt
++  arc journal workbench <slug>   working material for later sessions; cache dirs are rebuildable
+   arc progress, arc milestone    series and multi-track milestones, on request
+ 
+ END A SESSION

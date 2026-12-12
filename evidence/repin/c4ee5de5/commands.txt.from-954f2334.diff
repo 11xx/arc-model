@@ -1,0 +1,26 @@
+--- 954f2334/commands.txt
++++ c4ee5de5/commands.txt
+@@ -21,6 +21,7 @@
+ take
+ metadata
+ iterating
++review-rounds
+ status
+ blocker-status
+ is-blocked
+@@ -175,6 +176,7 @@
+ workspace watch
+ workspace retire
+ workspace restore
++progress list
+ progress start
+ progress add
+ progress rename
+@@ -184,6 +186,7 @@
+ progress reopen
+ progress link
+ progress unlink
++progress proof
+ progress source
+ progress unsource
+ progress waves

@@ -1,0 +1,34 @@
+--- 954f2334/topics.txt
++++ c4ee5de5/topics.txt
+@@ -73,6 +73,7 @@
+   arc guide slots                  Leased fixed-path checkouts kept across changes
+   arc guide progress               Where a series of work stands, read on request
+   arc guide milestones             Tracks, waves, readiness and deferral above progress series
++  arc guide bounded-plans          Bounded multi-slice plans across series, milestones, briefs and proofs
+   arc guide schemas                Versioned surfaces
+   arc guide boundaries             Authority and effect boundaries
+ 
+@@ -119,6 +120,7 @@
+   arc take --help
+   arc metadata --help
+   arc iterating --help
++  arc review-rounds --help
+   arc status --help
+   arc blocker-status --help
+   arc is-blocked --help
+@@ -269,6 +271,7 @@
+   arc fr --help
+   arc feedback --help
+   arc progress --help
++  arc progress list --help
+   arc progress start --help
+   arc progress add --help
+   arc progress rename --help
+@@ -278,6 +281,7 @@
+   arc progress reopen --help
+   arc progress link --help
+   arc progress unlink --help
++  arc progress proof --help
+   arc progress source --help
+   arc progress unsource --help
+   arc progress waves --help

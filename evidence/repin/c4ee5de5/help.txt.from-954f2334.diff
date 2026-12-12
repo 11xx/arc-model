@@ -1,0 +1,1553 @@
+--- 954f2334/help.txt
++++ c4ee5de5/help.txt
+@@ -18,7 +18,7 @@
+   explain         What one change knew and what it was accepted on, from the ledger and the journal
+   log             Print recorded facts and offline forge reconstruction with freshness, custody availability and review drift
+   gates           Declared gates and their measured cost across changes
+-  stats           Derived ledger analytics: stage, review, and gate durations, each landing's round trip, and how often provenance is recorded
++  stats           Derived ledger analytics: stage, review, and gate durations, post-review diff expansion, each landing's round trip, and how often provenance is recorded
+   diff            Render a recorded patchset using Git's native diff output
+   findings        List findings in text, JSON, or SARIF 2.1.0 form
+   brief           Record or read a change-scoped implementation contract
+@@ -30,6 +30,7 @@
+   take            Atomically claim the highest-priority ready change
+   metadata        Append dependency, tag, or assignment metadata to an open change
+   iterating       Declare that this change is being iterated on, or clear the declaration
++  review-rounds   Override the review-round limit for one open change without editing config files
+   status          Machine-readable status report (the versioned arc-status/27 schema)
+   blocker-status  Report whether declared prerequisite changes have integrated
+   is-blocked      Dependency probe: exit 0 ready, 1 blocked, 2 on lookup/ledger errors
+@@ -69,7 +70,7 @@
+   release-hold    Release one hold by the event that set it (a unique prefix is enough)
+   integrate       Explicit --provisional prepares one unsigned no-ff merge into an unchecked staging ref under refs/heads/arc/provisional/<local-replica>/<recorded-target>
+   land            Land several changes on their target in one guarded transition
+-  debt            Record a review obligation this change carries but has not discharged
++  debt            Record a review obligation this change carries, or set its triage importance rank
+   audit           Record a review performed after integration (never a late verdict)
+   close           Close a change without arc performing the merge
+   history         Record or withdraw rewrite maps, and resolve recorded revisions
+@@ -93,7 +94,7 @@
+   catchup         Orient a session: ledger queue, journal backlog, live lanes, and recent sessions across harnesses
+   fr              File a feature request in the project journal: the discoverable alias for `arc journal note --kind feature-request`
+   feedback        File or list tool and workflow feedback reports for a registered project
+-  progress        Where each series of work stands: its items, their stages, and what waits on a person
++  progress        Where each series of work stands: its items, their stages, proof status, and what waits on a person
+   milestone       Read milestones or record their waves, tracks, checkpoints, and closure
+   journal         Cross-harness project and operator journals over plain Markdown
+   help            Print this message or the help of the given subcommand(s)
+@@ -272,8 +273,8 @@
+           
+           [env: ARC_ON_BEHALF_OF]
+ 
+-      --branch <BRANCH>
+-          Branch name (defaults to [change] branch_prefix followed by the slug; built-in arc/)
++      --review-rounds <N|unlimited>
++          Review-round limit for this change (`<N>` or `unlimited`). A positive integer sets both the routing brake and final-round integration threshold; `unlimited` lifts the built-in 2-round routing brake and any policy round cap without editing config files
+ 
+       --role <ROLE>
+           Execution boundary; see `arc guide identity-options`
+@@ -283,17 +284,23 @@
+       --change <change_flag>
+           Change selection; see `arc guide identity-options`
+ 
+-      --worktree [<WORKTREE>]
+-          Force a worktree for a new branch, optionally at this path. Without a path, use worktrees_dir/<repo>-<slug>
++      --final-round-max-lines <FINAL_ROUND_MAX_LINES>
++          Maximum changed lines in an unreviewed final-round fix range for this change. Overrides plan, milestone and repository defaults
+ 
+-      --no-worktree
+-          Switch this checkout to the change branch, carrying local work. Create the branch unless --adopt is supplied. Refuse overwrite conflicts, including ignored files, or a branch checked out elsewhere without opening a change
++      --branch <BRANCH>
++          Branch name (defaults to [change] branch_prefix followed by the slug; built-in arc/)
+ 
+       --sandbox <SANDBOX>
+           Home-directory prefix; see `arc guide identity-options`
+           
+           [env: ARC_SANDBOX]
+ 
++      --worktree [<WORKTREE>]
++          Force a worktree for a new branch, optionally at this path. Without a path, use worktrees_dir/<repo>-<slug>
++
++      --no-worktree
++          Switch this checkout to the change branch, carrying local work. Create the branch unless --adopt is supplied. Refuse overwrite conflicts, including ignored files, or a branch checked out elsewhere without opening a change
++
+       --slot
+           Lease a slot of the [slots] pool in .arc/worktrees.toml and open the change's branch in its fixed checkout (see arc guide slots). [slots] default = true makes this the default for worktree checkouts
+ 
+@@ -310,7 +317,7 @@
+           Open from an actionable journal artifact, consuming it. An incomplete transition successor is refused before opening a change. A bare filename resolves in this project's journal; `<journal-dir>::<file>` resolves `<file>` in the journal at the absolute `<journal-dir>` that project's `arc journal dir` prints, and records the promotion in that journal, naming this repository and change. A journal that is not one, or a file it does not hold, is refused naming both; a filename this project's journal does not hold, naming each other known journal that holds it; a path, naming the reference that resolves it. The change records the reference as given and the digest of its body read now, and each later snapshot links it `via: begin` unless given --journal-ref
+ 
+       --item <SERIES:ITEM>
+-          Link the opened change to an item of a progress series, `<series>:<item>` (see `arc progress link`). Checked from the journal before anything is written, the ledger included; an item linked to an open or integrated change is refused
++          Link the opened change to one or more items of progress series, `<series>:<item>` (repeatable; see `arc progress link`). Checked from the journal before anything is written, the ledger included; duplicate targets or any item linked to an open or integrated change are refused. Inherits `--brief-scaffold` and `--must-read` defaults from open local milestones attaching any targeted series as a local track onto the change's first brief, refusing when two matching open milestones declare different scaffolds
+ 
+       --from-fork <FROM_FORK>
+           Open by promoting a fork's work onto a new branch, recording the fork slug and the source base, head, and tree. Recovery adoption requires an explicit --base. The fork keeps its branch, worktree, and marker; no review credit crosses the link
+@@ -574,6 +581,24 @@
+           
+           [env: ARC_SANDBOX]
+ 
++      --importance <RANK>
++          With --debt, only owed obligations whose effective importance matches one of these ranks (repeatable)
++
++          Possible values:
++          - critical: Highest-risk or urgent obligation; drained first
++          - high:     Elevated risk or blast radius; default for declared danger paths and floor for `--dangerous` changes
++          - normal:   Ordinary review obligation (default when undeclared without danger)
++          - low:      Low-risk or routine work; still owed until discharged
++
++      --min-importance <RANK>
++          With --debt, only owed obligations whose effective importance is at least this rank (`critical` > `high` > `normal` > `low`)
++
++          Possible values:
++          - critical: Highest-risk or urgent obligation; drained first
++          - high:     Elevated risk or blast radius; default for declared danger paths and floor for `--dangerous` changes
++          - normal:   Ordinary review obligation (default when undeclared without danger)
++          - low:      Low-risk or routine work; still owed until discharged
++
+       --provisional
+           Only changes whose gating approval was recorded as owed corroboration and has not received it — from an independent approval of the same patchset, or from an audit
+ 
+@@ -845,9 +870,9 @@
+           Print help (see a summary with '-h')
+ 
+ ===== arc stats --help =====
+-Derived ledger analytics: stage, review, and gate durations, each landing's round trip, and how often provenance is recorded
++Derived ledger analytics: stage, review, and gate durations, post-review diff expansion, each landing's round trip, and how often provenance is recorded
+ 
+-Aggregate reads name unreadable changes with their errors on stderr and retain readable changes; a selected unreadable change fails Records no events; ledger reads do not require a parseable append policy. Gate costs use command `run_ms`, falling back to `duration_ms` for older events.
++Aggregate reads name unreadable changes with their errors on stderr and retain readable changes; a selected unreadable change fails. Records no events; ledger reads do not require a parseable append policy. Gate costs use command `run_ms`, falling back to `duration_ms` for older events. Per-change rows (`arc-stats/2`) include retrospective post-first-CR expansion (`first_reviewed_lines`, `final_lines`, `post_review_growth_factor`, `post_review_new_files`, `brief_updated_after_review`), reading recorded patchset footprints first with live-Git fallback only when absent.
+ 
+ Usage: arc stats [OPTIONS]
+ 
+@@ -887,6 +912,27 @@
+       --model <MODEL>
+           Declared model and effort; see `arc guide identity-options`
+ 
++      --reviews
++          Cross-generation review telemetry keyed lexically by `(reviewer, author)` pair alongside per-reviewer subtotals, derived purely from ledger facts. With `--json`, `arc-stats-reviews/1`.
++          
++          Reports verdicts by kind, distinct-CR-patchset rounds opened (never panel-inflated verdict counts), findings split strictly into inline (verdict-attributed) vs standalone (event-actor-attributed without unlinked verdict joins), blocking and severity counts, disposition counts with `recorded_pushback_share` (`(obsolete + accepted_risk + disputed) / disposed`, keeping `deferred` separate), and pair-level `post_first_cr_growth` read strictly from recorded footprints with zero Git forks. Rows are ordered lexically by coordinate, never by a metric. Dispositions record compliance and pushback, not finding truth, and post-review growth reflects reviewer, author, and lead together.
++
++      --on-behalf-of <ON_BEHALF_OF>
++          Represented subject; an empty declared model or effort refuses; see `arc guide identity-options`
++          
++          [env: ARC_ON_BEHALF_OF]
++
++      --since <TS>
++          Include only records at or after this UTC instant (`YYYY-MM-DD`, journal stamp `YYYYMMDDTHHMMSSZ`, or RFC 3339). Supported on default, `--by-model`, and `--reviews` views; echoed as `window` in JSON. On `--reviews`, filters verdicts, findings, and dispositions by event timestamp and change-level rounds and post-first-CR growth by the change's earliest eligible `changes-requested` timestamp
++
++      --role <ROLE>
++          Execution boundary; see `arc guide identity-options`
++          
++          [env: ARC_ROLE]
++
++      --until <TS>
++          Include only records at or before this UTC instant (`YYYY-MM-DD` inclusive end of day, journal stamp `YYYYMMDDTHHMMSSZ`, or RFC 3339). Supported on default, `--by-model`, and `--reviews` views; echoed as `window` in JSON
++
+       --provenance
+           How often each provenance record was written, one line per class, each count beside the population it was counted in. With `--json`, `arc-stats-provenance/1`.
+           
+@@ -902,11 +948,6 @@
+           
+           Read records: changes with at least one `context-read` on their ledger, of the selected changes.
+ 
+-      --on-behalf-of <ON_BEHALF_OF>
+-          Represented subject; an empty declared model or effort refuses; see `arc guide identity-options`
+-          
+-          [env: ARC_ON_BEHALF_OF]
+-
+       --round-trip
+           Each integrated change's final landing, split into phases, with the median, the worst, and the five slowest. With `--json`, `arc-stats-round-trip/1`. A change nothing integrated has no row.
+           
+@@ -914,19 +955,14 @@
+           
+           Not recorded, so not reported: how long a rebase that stopped on a conflict took, and build versus test inside one gate command. Attested evidence carries no observed duration and counts as waiting.
+ 
+-      --json
+-          Emit the machine-readable JSON view instead of text
+-
+-      --role <ROLE>
+-          Execution boundary; see `arc guide identity-options`
+-          
+-          [env: ARC_ROLE]
+-
+       --sandbox <SANDBOX>
+           Home-directory prefix; see `arc guide identity-options`
+           
+           [env: ARC_SANDBOX]
+ 
++      --json
++          Emit the machine-readable JSON view instead of text
++
+   -h, --help
+           Print help (see a summary with '-h')
+ 
+@@ -1011,6 +1047,8 @@
+ ===== arc findings --help =====
+ List findings in text, JSON, or SARIF 2.1.0 form
+ 
++Shares the same commit-bound resolution survival evaluation as `arc status`, `arc check`, and `arc show`: a `resolved` disposition citing `--commit` remains resolved when that commit is an ancestor of the change head or matches a non-merge commit in `base..head` by exact Git patch-id and its fix survives at head. Otherwise every view reports the finding open and names why (dropped/altered, reverted at a commit, or ambiguously rewritten at a commit). JSON (`arc-findings/3`) carries `status` and `resolution_survival`.
++
+ Usage: arc findings [OPTIONS] [CHANGE]
+ 
+ Arguments:
+@@ -1025,7 +1063,7 @@
+           List post-integration audit findings instead of the shipped ones
+ 
+       --format <FORMAT>
+-          Output form. SARIF reports every unresolved finding: one leaves it only when its applicable history, the dispositions recorded after integration when there are any and its own otherwise, has a single resolved, accepted-risk, or obsolete tip
++          Output form. SARIF reports every open finding: one leaves it only when its applicable history has a single resolved (surviving at head when commit-bound), accepted-risk, or obsolete tip
+           
+           [default: text]
+           [possible values: text, json, sarif]
+@@ -1075,7 +1113,7 @@
+ ===== arc brief --help =====
+ Record or read a change-scoped implementation contract
+ 
+-Probe edits without --body-file or --scaffold require a preceding brief and preserve its body and omitted title, plan provenance, and mandatory reads. Explicit metadata replaces the corresponding fields. A body or scaffold records a replacement contract. Forbidden planner coordinates grant no credit in text or JSON reads.
++Probe edits without --body-file or --scaffold require a preceding brief and preserve its body and omitted title, plan provenance, mandatory reads, scaffold metadata, and parsed `siblings` entries. Explicit metadata replaces the corresponding fields. A body or scaffold records a replacement contract. At most one `siblings` fenced block may appear in a brief body (`changed <PATH>`, `unaffected <PATH> -- <REASON>`, or `deferred <PATH> -> <[PROJECT::]SERIES:ITEM>`); exact-path directive contradictions refuse at write. Siblings evaluate the patchset's own diff (`merge_base(base, head)..head`) with `--no-renames` (both old and new paths of a rename count as touched) by longest matching prefix; scaffolds declaring `siblings = "enforce"` (such as `bounded`) require that block at write, block readiness (exit 22) when any declared `changed` path is untouched, and block readiness (exit 24) when any declared `unaffected` or `deferred` path is touched. Relaxing an earlier brief's exclusion on import requires `Role::Waiver`. Forbidden planner coordinates grant no credit in text or JSON reads.
+ 
+ Usage: arc brief [OPTIONS] [CHANGE]
+ 
+@@ -1090,72 +1128,87 @@
+       --planned-by [<PLANNED_BY>]
+           Assert a planner on the change when writing a brief (repeatable). Value: harness:model[#effort] or Name <email>. Without a value, the invoking identity, as for `arc roles --planned-by`. Empty segments, unresolved coordinates, placeholders and session ids refuse. Put the change first when omitting the value; values naming a repository change refuse. Use --planned-by=<value> for an explicit coordinate
+ 
+-      --body-file <BODY_FILE>
+-          Read a new brief body from a file ('-' for stdin). A write records the next version: v1 on a change with no brief, otherwise one past the latest
++      --body <BODY>
++          Inline brief body text (mutually exclusive with --body-file). A write records the next version: v1 on a change with no brief, otherwise one past the latest
+ 
+       --harness <HARNESS>
+           Acting harness; see `arc guide identity-options`
+           
+           [env: ARC_HARNESS]
+ 
++      --body-file <BODY_FILE>
++          Read a new brief body from a file ('-' for stdin). Mutually exclusive with --body. A write records the next version: v1 on a change with no brief, otherwise one past the latest
++
+       --session <SESSION>
+           Native acting session; see `arc guide identity-options`
+           
+           [env: ARC_SESSION]
+ 
++      --session-link <SESSION_LINK>
++          Private acting-session link; see `arc guide identity-options`
++          
++          [env: ARC_SESSION_LINK]
++
+       --title <TITLE>
+           Optional title for a newly recorded brief
+ 
+       --base <BASE>
+           Revision whose source and premises this brief was checked against. Defaults to the previous brief's base, or HEAD for the first brief
+ 
+-      --session-link <SESSION_LINK>
+-          Private acting-session link; see `arc guide identity-options`
+-          
+-          [env: ARC_SESSION_LINK]
+-
+       --model <MODEL>
+           Declared model and effort; see `arc guide identity-options`
+ 
+-      --version <VERSION>
+-          Read one derived brief version instead of the latest
+-
+       --on-behalf-of <ON_BEHALF_OF>
+           Represented subject; an empty declared model or effort refuses; see `arc guide identity-options`
+           
+           [env: ARC_ON_BEHALF_OF]
+ 
+-      --scaffold <SCAFFOLD>
+-          Scaffold template around the body: .arc/templates/<name>.md, or a built-in (sol-low, sol-high, reviewer, discussion). The body takes the place of the template's `{{body}}` line, or follows a template without one
+-
+-      --plan-ref <PLAN_REF>
+-          Journal plan artifact implemented by this brief: a filename in this project's journal, or `<journal-dir>::<file>` for a plan in the journal at the absolute `<journal-dir>` another project's `arc journal dir` prints. The brief records the reference as given; a plan in another journal is read there, and that journal records the brief as a promotion naming this repository and change. A filename this project's journal does not hold is refused naming each other known journal that holds it; a path, naming the reference that resolves it
++      --version <VERSION>
++          Read one derived brief version instead of the latest
+ 
+       --role <ROLE>
+           Execution boundary; see `arc guide identity-options`
+           
+           [env: ARC_ROLE]
+ 
++      --scaffold <SCAFFOLD>
++          Scaffold template around the body: .arc/templates/<name>.md, or a built-in (sol-low, sol-high, reviewer, bounded, discussion, feedback). The body takes the place of the template's `{{body}}` line, or follows a template without one. A template may open with `+++`-delimited TOML front-matter declaring `required = [...]` section headings and optional `siblings = "enforce" | "advisory"`; front-matter is stripped from the rendered brief, and every required heading must appear in the caller's body with substantive content (blank lines and HTML comments alone are refused). `bounded` requires Ledger, Siblings, Scope, Out of scope, and Acceptance with `siblings = "enforce"`. When omitted on a change's first brief, defaults to any `--brief-scaffold` inherited from open local milestones via `arc begin --item`; an explicit flag overrides the inherited default
++
+       --change <change_flag>
+           Change selection; see `arc guide identity-options`
+ 
++      --plan-ref <PLAN_REF>
++          Journal plan artifact implemented by this brief: a filename in this project's journal, or `<journal-dir>::<file>` for a plan in the journal at the absolute `<journal-dir>` another project's `arc journal dir` prints. The brief records the reference as given; a plan in another journal is read there, and that journal records the brief as a promotion naming this repository and change. A filename this project's journal does not hold is refused naming each other known journal that holds it; a path, naming the reference that resolves it
++
+       --plan-slice <PLAN_SLICE>
+           Opaque plan slice slug implemented by this brief
+ 
+-      --probes-json <PROBES_JSON>
+-          Named acceptance probes bound to this brief: a JSON array inline, a path to one, or '-' for stdin. Replaces the complete probe array; without a body or scaffold, preserves the preceding contract
+-
+       --sandbox <SANDBOX>
+           Home-directory prefix; see `arc guide identity-options`
+           
+           [env: ARC_SANDBOX]
+ 
++      --probes-json <PROBES_JSON>
++          Named acceptance probes bound to this brief: a JSON array inline, a path to one, or '-' for stdin. Acceptance probes must fail at base and pass at head; do not bind standing regression suites (`lint`, `make test`, full test suites) as probes — run them as declared gates (`.arc/gates.toml`) or via `arc verify --command`. Entries require `name` and `command` and accept optional `budget` / `budget_ms`, `timeout` / `timeout_seconds`, `items` (`["<series>:<item>", ...]` in this project's journal), and `overlay_paths` (`["<repo-relative-path>", ...]`, head files to overlay onto the base checkout during baseline runs). Replaces the complete probe array; without a body or scaffold, preserves the preceding contract
++
+       --probe <PROBE>
+-          Add or update a named acceptance probe (repeatable NAME=COMMAND). Other probes carry forward from the previous brief. Mutually exclusive with --probes-json. Without a body or scaffold, preserves the preceding contract
++          Add or update a named acceptance probe (repeatable NAME=COMMAND). Acceptance probes must fail at base and pass at head; do not bind standing regression suites (`lint`, `make test`, full test suites) as probes — run them as declared gates (`.arc/gates.toml`) or via `arc verify --command`. Other probes carry forward from the previous brief. Mutually exclusive with --probes-json. Without a body or scaffold, preserves the preceding contract
+ 
+       --withdraw-probe <WITHDRAW_PROBE>
+           Withdraw a named probe (repeatable); other probes carry forward. Unknown names are refused. Mutually exclusive with --probes-json. Without a body or scaffold, preserves the preceding contract
+ 
++      --probe-budget <NAME=DURATION>
++          Command wall-time budget for a named probe (repeatable NAME=DURATION, or bare DURATION when one --probe is passed; ms, s, m, or h). Mutually exclusive with --probes-json. Without a body or scaffold, preserves the preceding contract
++
++      --probe-timeout <NAME=DURATION>
++          Execution timeout for a named probe (repeatable NAME=DURATION, or bare DURATION when one --probe is passed; s, m, or h). Mutually exclusive with --probes-json. Without a body or scaffold, preserves the preceding contract
++
++      --for <[PROBE=]SERIES:ITEM>
++          Bind a named probe to a standing progress series item in this project's journal (repeatable `[PROBE=]SERIES:ITEM`; omit `PROBE=` when exactly one `--probe` is passed in the same call). Mutually exclusive with --probes-json. Without a body or scaffold, preserves the preceding contract
++
++      --probe-overlay <[PROBE=]PATH>
++          Overlay a repo-relative head test file onto the base checkout when running a baseline probe (repeatable `[PROBE=]PATH`; omit `PROBE=` when exactly one `--probe` is passed in the same call). Paths must be normalized repo-relative files (no `..`, no leading `/`, no empty entries, no duplicates). Mutually exclusive with `--probes-json`. Without a body or scaffold, preserves the preceding contract
++
+       --caused-by <CAUSED_BY>
+           Earlier ledger fact that caused this version (repeatable): finding:<id>, verdict:<event> naming a changes-requested verdict, blocked-on:<event>, or forge:<observation>:<generation>, each on this change. v1 permits forge:<observation>:<generation> origins and refuses renegotiation causes; every later version requires at least one cause, from this flag or --cause-note
+ 
+@@ -1163,7 +1216,7 @@
+           External cause, when no earlier ledger object represents the reason. It is a renegotiation cause: refused on v1 (use --caused-by forge:<obs>:<gen> or `arc context declare --forge-origin` for an initial forge origin), and enough alone for any later version
+ 
+       --must-read <MUST_READ>
+-          A read the contract requires of whoever answers it (repeatable): a journal artifact, `<file>` or `<journal-dir>::<file>`, at `@sha256:<hex>` or at the body digest read now; or a file at a revision, `<revision>:<path>[:<from>-<to>]`, recorded as its blob and the one-based inclusive line range, whole when none is given. A locator that resolves to nothing is refused, an artifact filename this project's journal does not hold naming each other known journal that holds it, and a path to an artifact naming the reference that resolves it. `arc candidate select` meets a requirement only with a tool read at that version covering that extent. An artifact requirement is met by digest equality with the text a tool returned, so a tool that decorates what it returns, like a line-numbered `Read`, never meets one
++          A read the contract requires of whoever answers it (repeatable): a journal artifact, `<file>` or `<journal-dir>::<file>`, at `@sha256:<hex>` or at the body digest read now; or a file at a revision, `<revision>:<path>[:<from>-<to>]`, recorded as its blob and the one-based inclusive line range, whole when none is given. A locator that resolves to nothing is refused, an artifact filename this project's journal does not hold naming each other known journal that holds it, and a path to an artifact naming the reference that resolves it. `arc candidate select` meets a requirement only with a tool read at that version covering that extent. An artifact requirement is met by digest equality with the text a tool returned, so a tool that decorates what it returns, like a line-numbered `Read`, never meets one. On a change's first brief, merged (deduplicated) with any `--must-read` locators inherited from open local milestones via `arc begin --item`
+ 
+       --json
+           Emit the versioned structured brief projection
+@@ -1597,7 +1650,7 @@
+           Withdraw a declared prerequisite (repeatable)
+ 
+       --lands-with <LANDS_WITH>
+-          Require this change and another to land together (repeatable). The relation is symmetric and transitive; see `arc guide change-landing`
++          Require this change and another to land together (repeatable). Pass `<change>` for the same repository or `<project>::<change>` for a registered partner repository; see `arc guide change-landing`
+ 
+       --session <SESSION>
+           Native acting session; see `arc guide identity-options`
+@@ -1605,7 +1658,7 @@
+           [env: ARC_SESSION]
+ 
+       --remove-lands-with <REMOVE_LANDS_WITH>
+-          Withdraw a must-land-together relation; needs --reason (repeatable)
++          Withdraw a must-land-together relation (`<change>` or `<project>::<change>`); needs --reason (repeatable)
+ 
+       --session-link <SESSION_LINK>
+           Private acting-session link; see `arc guide identity-options`
+@@ -1709,6 +1762,66 @@
+   -h, --help
+           Print help (see a summary with '-h')
+ 
++===== arc review-rounds --help =====
++Override the review-round limit for one open change without editing config files
++
++Lead-only. Sets a positive round count (`1`, `2`, ...) or `unlimited` to extend or lift the built-in 2-round routing loop brake (and any declared `[review] rounds` cap) on this change alone. On repositories without a declared `[review] rounds` policy, setting a count extends only the routing brake and never enables unreviewed-repair merging.
++
++Usage: arc review-rounds [OPTIONS] <CHANGE> <N|unlimited>
++
++Arguments:
++  <CHANGE>
++          Open change whose review-round limit is updated
++
++  <N|unlimited>
++          New round limit: a positive integer (`3`, `4`, ...) or `unlimited`
++
++Options:
++      --actor <ACTOR>
++          Acting identity; see `arc guide identity-options`
++
++      --reason <REASON>
++          Optional reason recorded beside the override
++
++      --harness <HARNESS>
++          Acting harness; see `arc guide identity-options`
++          
++          [env: ARC_HARNESS]
++
++      --session <SESSION>
++          Native acting session; see `arc guide identity-options`
++          
++          [env: ARC_SESSION]
++
++      --session-link <SESSION_LINK>
++          Private acting-session link; see `arc guide identity-options`
++          
++          [env: ARC_SESSION_LINK]
++
++      --model <MODEL>
++          Declared model and effort; see `arc guide identity-options`
++
++      --on-behalf-of <ON_BEHALF_OF>
++          Represented subject; an empty declared model or effort refuses; see `arc guide identity-options`
++          
++          [env: ARC_ON_BEHALF_OF]
++
++      --role <ROLE>
++          Execution boundary; see `arc guide identity-options`
++          
++          [env: ARC_ROLE]
++
++      --change <change_flag>
++          Change selection; see `arc guide identity-options`
++
++      --sandbox <SANDBOX>
++          Home-directory prefix; see `arc guide identity-options`
++          
++          [env: ARC_SANDBOX]
++
++  -h, --help
++          Print help (see a summary with '-h')
++
+ ===== arc status --help =====
+ Machine-readable status report (the versioned arc-status/27 schema).
+ 
+@@ -2326,7 +2439,9 @@
+ ===== arc check --help =====
+ Integration preflight under the resolved target shape or --shape; exit code identifies the first blocker.
+ 
+-arc-check/4 reports recorded origins, admission provenance, content coverage, gating eligibility, and the selected authorizing verdict. A `none = "<reason>"` declaration in the invoking checkout's .arc/changelog.toml silences no-changelog-entry and prints its reason; JSON includes the optional changelog_none reason. This declaration uses the invoking checkout, like debt advisory thresholds, rather than the change's target branch. An unreadable declaration warns on stderr and declares nothing; readiness and the exit code are unchanged. Contribution-trailer advice never changes readiness or the exit code: a commit lacking an asserted line names arc rewrite trailers --from <rev> --append <line>, and a role line carrying a placeholder or a session id names arc rewrite trailers --from <rev> --edits <file>, to run before integration.
++arc-check/4 reports recorded origins, admission provenance, content coverage, gating eligibility, and the selected authorizing verdict. A `none = "<reason>"` declaration in the invoking checkout's .arc/changelog.toml silences no-changelog-entry and prints its reason; JSON includes the optional changelog_none reason. This declaration uses the invoking checkout, like debt advisory thresholds, rather than the change's target branch. An unreadable declaration warns on stderr and declares nothing; readiness and the exit code are unchanged. Contribution-trailer advice never changes readiness or the exit code: a commit lacking an applicable projected role trailer (`Planned-by`, `Implemented-by`, `Reviewed-by`, `Orchestrated-by`) notes auto-stamping by `arc integrate` and `arc land` when enabled and names `arc rewrite trailers --sync` (plus `--from <rev> --append <line>` when bulk-safe), and a role line carrying a placeholder or a session id names `arc rewrite trailers --from <rev> --edits <file>`, to run before integration.
++
++Invalid `Witness:` or `Change-size:` gate trailers (or unreadable target-branch `invariants` lists) appear in `gate_declaration_errors` and raise `gates-not-green` (exit 5), alongside invalid budget declarations (`budget_errors`).
+ 
+ A change behind its target lists `merged-tree-unevaluated` beside `needs-rebase` under every shape, `ff-only` included, until the merge is evaluated; the exit code is the first listed, so `needs-rebase` (11) shadows `merged-tree-unevaluated` (14).
+ 
+@@ -2419,6 +2534,9 @@
+   3   no-valid-approval
+   5   gates-not-green
+   12  acceptance-probes-not-green
++  22  siblings-unchanged
++  24  siblings-excluded
++  23  items-unproved
+   4   hold-active
+   1   an error, named on stderr
+   2   also a usage error, refused before any change is read
+@@ -2682,7 +2800,7 @@
+ ===== arc snapshot --help =====
+ Record the current branch head as a patchset with explicit base and brief binding.
+ 
+-Refuses reserved-domain author or committer addresses in introduced commits, regardless of --base; see `arc guide change-integration` for the domains and re-authoring. Accept preserves the delivered binding and contributor declaration through signature-only preparation; snapshots record evidence, never a judgment. A head whose rewrite invalidated approval requires a fresh patchset, even when the latest patchset's mapped head already matches the branch. Re-approval requires a verdict on that fresh patchset. The replay `arc rebase` performs itself carries a matching patchset's author coordinates, or completed bound-run attribution established at the original head before replay; the replaying session is not its implementer. That replay runs where the project's configuration cannot define a merge driver or filter, and arc reads its result from the ref Git updated, not from command output. Ordinary snapshots derive executor authorship from completed, bound runs when no --contributors, --solo or --on-behalf-of is supplied; the exact evidence and conservative fallback rule is in `arc guide debt-review`. Explicit attribution takes precedence. At unchanged content, an explicit --on-behalf-of (also supplied by ARC_ON_BEHALF_OF) differing from the latest effective author records a fresh patchset. An equal or omitted subject preserves that patchset and its attribution; the unchanged output names the effective subject. Earlier verdicts remain bound to their original patchsets.
++Refuses reserved-domain author or committer addresses in introduced commits, regardless of --base; see `arc guide change-integration` for the domains and re-authoring. Accept preserves the delivered binding and contributor declaration through signature-only preparation; snapshots record evidence, never a judgment. A head whose rewrite invalidated approval requires a fresh patchset, even when the latest patchset's mapped head already matches the branch. Re-approval requires a verdict on that fresh patchset. The replay `arc rebase` performs itself carries a matching patchset's author coordinates, or completed bound-run attribution established at the original head before replay; the replaying session is not its implementer. That replay runs where the project's configuration cannot define a merge driver or filter, and arc reads its result from the ref Git updated, not from command output. Ordinary snapshots derive executor authorship from completed, bound runs when no --contributors, --solo or --on-behalf-of is supplied; the exact evidence and conservative fallback rule is in `arc guide debt-review`. Explicit attribution takes precedence. At unchanged content, an explicit --on-behalf-of (also supplied by ARC_ON_BEHALF_OF) differing from the latest effective author records a fresh patchset. An equal or omitted subject preserves that patchset and its attribution; the unchanged output names the effective subject. Earlier verdicts remain bound to their original patchsets. Each recorded patchset stores its own `merge_base(base, head)..head` diff footprint and prints compact footprint and post-review scope-drift lines.
+ 
+ Usage: arc snapshot [OPTIONS] [CHANGE]
+ 
+@@ -2947,7 +3065,7 @@
+           [env: ARC_SESSION]
+ 
+       --blocking
+-          Record it as blocking, so integration refuses until a disposition releases it: resolved, accepted-risk, or obsolete
++          Record it as blocking, so integration refuses until a disposition releases it: resolved, accepted-risk, obsolete, or deferred
+ 
+       --session-link <SESSION_LINK>
+           Private acting-session link; see `arc guide identity-options`
+@@ -2957,23 +3075,25 @@
+       --model <MODEL>
+           Declared model and effort; see `arc guide identity-options`
+ 
+-      --severity <SEVERITY>
+-          Severity of the recorded finding
++      --tag <TAGS>
++          Classify the finding (repeatable). Data-safety covers loss, leaks and actions under the wrong principal
+           
+-          [default: major]
+-          [possible values: critical, major, minor, note]
++          [possible values: data-safety]
+ 
+       --on-behalf-of <ON_BEHALF_OF>
+           Represented subject; an empty declared model or effort refuses; see `arc guide identity-options`
+           
+           [env: ARC_ON_BEHALF_OF]
+ 
++      --severity <SEVERITY>
++          Severity of the recorded finding
++          
++          [default: major]
++          [possible values: critical, major, minor, note]
++
+       --patchset <PATCHSET>
+           Patchset the finding is against (defaults to the latest)
+ 
+-      --forge-source <FORGE_SOURCE>
+-          Exact observed content used by this finding (repeatable OBS:GENERATION)
+-
+       --role <ROLE>
+           Execution boundary; see `arc guide identity-options`
+           
+@@ -2982,6 +3102,9 @@
+       --change <change_flag>
+           Change selection; see `arc guide identity-options`
+ 
++      --forge-source <FORGE_SOURCE>
++          Exact observed content used by this finding (repeatable OBS:GENERATION)
++
+       --path <PATH>
+           File path the comment/finding anchors to
+ 
+@@ -3072,7 +3195,7 @@
+ ===== arc resolve --help =====
+ Record a finding disposition (supersedes current tips automatically)
+ 
+-A review finding takes its disposition while the change is open. On an integrated change, a review finding left open when the change shipped takes a post-integration disposition, recorded beside the finding state the change shipped with, which stays as it shipped; readers show both. A finding released by the receiver's eligible disposition graph at integration takes none. Recorded dispositions replay independently of receiver trust; eligibility is assessed in the receiver's projection. An audit finding takes its disposition after integration. A disposition is not a verdict and discharges no review debt.
++A review finding takes its disposition while the change is open. On an integrated change, a review finding left open or deferred at shipment can take a post-integration disposition. Readers show it beside the disposition the change shipped with. Recorded dispositions replay independently of receiver trust; eligibility is assessed in the receiver's projection. An audit finding takes its disposition after integration. On an open change, a `resolved` disposition citing `--commit` stands only when that commit (after recorded rewrites) is an ancestor of the change head or matches a non-merge commit in `base..head` by exact Git patch-id, and its fix survives at the head without being reverted (failing closed if history cannot be tracked); otherwise the finding remains open. A later commit-less `resolved` disposition supersedes the prior tip and leaves the finding resolved without a commit check. This survival check applies only to review findings on open changes, not to closed changes or audit findings. A disposition is not a verdict and discharges no review debt.
+ 
+ Usage: arc resolve [OPTIONS] --status <STATUS> [CHANGE] <FINDING>
+ 
+@@ -3088,37 +3211,43 @@
+           Acting identity; see `arc guide identity-options`
+ 
+       --status <STATUS>
+-          How the finding stands. resolved, accepted-risk, and obsolete release a blocking finding
++          How the finding stands. Resolved, accepted-risk, obsolete and deferred release a blocking finding
+           
+-          [possible values: resolved, accepted-risk, obsolete, still-open, disputed]
+-
+-      --commit <COMMIT>
+-          Fixing commit, when one exists. After integration it may be a commit another change landed
++          [possible values: resolved, accepted-risk, deferred, obsolete, still-open, disputed]
+ 
+       --harness <HARNESS>
+           Acting harness; see `arc guide identity-options`
+           
+           [env: ARC_HARNESS]
+ 
+-      --evidence <EVIDENCE>
+-          What supports the disposition: a probe, a command, or the reasoning
++      --to <TO>
++          Existing home for a deferred finding: [project::]series:item, a journal todo or feature request, or an open change
++
++      --override-data-safety <REASON>
++          Reason the lead explicitly permits deferring a data-safety finding
+ 
+       --session <SESSION>
+           Native acting session; see `arc guide identity-options`
+           
+           [env: ARC_SESSION]
+ 
+-      --evidence-event <ID>
+-          The verification event that justifies it: a full event ID on this change, recorded or reused. Prefixes are not resolved, and this neither implies nor is implied by --evidence
++      --commit <COMMIT>
++          Fixing commit, when one exists. On an open change, a `resolved` disposition citing a commit survives across `git rebase` and `arc rebase` when an ancestor or a non-merge commit in `base..head` carries the exact same Git patch-id and its fix survives at head; dropped, altered, reverted, or ambiguously rewritten fixes reopen the finding across `status`, `check`, `show`, and `findings` and name the invalidating commit when known. After integration it may be a commit another change landed
+ 
+       --session-link <SESSION_LINK>
+           Private acting-session link; see `arc guide identity-options`
+           
+           [env: ARC_SESSION_LINK]
+ 
++      --evidence <EVIDENCE>
++          What supports the disposition: a probe, a command, or the reasoning
++
+       --model <MODEL>
+           Declared model and effort; see `arc guide identity-options`
+ 
++      --evidence-event <ID>
++          The verification event that justifies it: a full event ID on this change, recorded or reused. Prefixes are not resolved, and this neither implies nor is implied by --evidence
++
+       --on-behalf-of <ON_BEHALF_OF>
+           Represented subject; an empty declared model or effort refuses; see `arc guide identity-options`
+           
+@@ -3238,7 +3367,7 @@
+           Exact observed content used by this judgment and inline findings (repeatable OBS:GENERATION). Later forge edits expose drift and never invalidate this local verdict
+ 
+       --findings-json <FINDINGS_JSON>
+-          Findings batch: a path to a JSON array, or '-' for stdin. Each element is an object with a required `severity` (critical, major, minor, or note) and `summary` (string), and optional `blocking` (bool, default false), `body` (string), and `anchor`. An anchor is an object with a required `path` and optional `side` (base or head, default head), `line_start`, `line_end`, and `context`. An unknown field of a finding or anchor that looks like a misspelling of one it omits (`blocker` for `blocking`, `title` for `summary`, `path` for `anchor`, `line` for `line_start`, `lines` for `line_start` and `line_end`, or one edit away) refuses the batch; any other is ignored with a warning, except a finding's `id`, ignored silently because IDs are assigned by arc. An approval cannot carry a blocking finding. Optional forge_sources is an array of exact OBS:GENERATION references; review-level sources are inherited
++          Findings batch: a path to a JSON array, or '-' for stdin. Each element is an object with a required `severity` (critical, major, minor, or note) and `summary` (string), and optional `blocking` (bool, default false), `body` (string), and `anchor`. An anchor is an object with a required `path` and optional `side` (base or head, default head), `line_start`, `line_end`, and `context`. An unknown field of a finding or anchor that looks like a misspelling of one it omits (`blocker` for `blocking`, `title` for `summary`, `path` for `anchor`, `line` for `line_start`, `lines` for `line_start` and `line_end`, or one edit away) refuses the batch; any other is ignored with a warning, except a finding's `id`, ignored silently because IDs are assigned by arc. An approval cannot carry a blocking finding. Optional tags is an array containing data-safety. Optional forge_sources is an array of exact OBS:GENERATION references; review-level sources are inherited
+ 
+       --relation <RELATION>
+           What this verdict does to the verdicts already standing on the change. `supersedes` replaces them; `corroborates` supports one without becoming a second authority, which is what discharging a provisional approval is. Ignored when no verdict stands yet
+@@ -3267,7 +3396,7 @@
+ ===== arc receipt --help =====
+ Review receipts: what a delegated reader read and concluded, in one file arc records.
+ 
+-`arc-review-receipt/1` is a JSON object: `schema`, `issued_at` and `vocabulary` (kept from the template; `vocabulary` names the values a field accepts, keyed by its path, and a changed one is refused), `reviewer` (`harness`, its full native `session`, and `model` as `model#effort`), and `items`. Each item carries `key`, `kind` (`verdict` or `audit`) and `subject`, copied unchanged from the template, and what the reader fills in: `verdict` (approved, changes-requested, comment-only), `causes` (with changes-requested on a verdict item, refused elsewhere), optional RFC 3339 `judged_at`, `body`, `findings` (each with `severity` (`critical`, `major`, `minor` or `note`), `blocking` and `summary` required, `body` optional, and on a verdict item an optional `path` and `line` anchoring it to the head), `dispositions` (each naming a `finding` by finding id or finding event id, a `disposition` of `fixed`, `still-open` or `not-a-defect`, and optional `evidence`), and `assessment`, an embedded `agent-routing-assessment` object or a path relative to the receipt. An audit item also carries `extent`, what its reader covered: null when not established, `{"whole": true}`, or `{"paths": [<glob>...]}` with optional `"exclude": [<glob>...]`, either with an optional `"domain"` of `diff` (the default) or `tree`. Its globs resolve against the subject `arc audit --extent-paths` resolves them against (`arc guide debt-obligations`), and only the resolved entries are recorded. Unknown fields are refused, and so is an `extent` on a verdict item (`extent-not-accepted`).
++`arc-review-receipt/1` is a JSON object: `schema`, `issued_at` and `vocabulary` (kept from the template; `vocabulary` names the closed-set values accepted for `verdict`, `causes[]`, `findings[].severity`, `findings[].tags[]`, and `dispositions[].disposition`, while older templates carrying only `findings[].severity` remain accepted, and any changed vocabulary is refused), `reviewer` (`harness`, its full native `session`, and `model` as `model#effort`), and `items`. Each item carries `key`, `kind` (`verdict` or `audit`) and `subject`, copied unchanged from the template, and what the reader fills in: `verdict` (approved, changes-requested, comment-only), `causes` (`brief`, `executor`, `integration-staleness`, with changes-requested on a verdict item; valid causes are refused elsewhere, while unrecognized free-text strings are dropped with item warnings and `dropped_causes` in `arc-receipt-result/1` while keeping the raw receipt unmodified in custody), optional RFC 3339 `judged_at`, `body`, `findings` (each with `severity` (`critical`, `major`, `minor` or `note`), `blocking` and `summary` required, `body` and `tags` (an array containing `data-safety`) optional, and on a verdict item an optional `path` and `line` anchoring it to the head), `dispositions` (each naming a `finding` by finding id or finding event id, a `disposition` of `fixed`, `still-open` or `not-a-defect`, and optional `evidence`), and `assessment`, an embedded `agent-routing-assessment` object or a path relative to the receipt. An audit item also carries `extent`, what its reader covered: null when not established, `{"whole": true}`, or `{"paths": [<glob>...]}` with optional `"exclude": [<glob>...]`, either with an optional `"domain"` of `diff` (the default) or `tree`. Its globs resolve against the subject `arc audit --extent-paths` resolves them against (`arc guide debt-obligations`), and only the resolved entries are recorded. Unknown fields are refused with their JSON field path, item parse and validation errors name the failing path (such as `items[0].causes[0]`), and an `extent` on a verdict item is refused (`extent-not-accepted`).
+ 
+ `fixed` records `resolved`, `still-open` records `still-open`, and `not-a-defect` records `disputed`, which releases no blocking finding. A verdict item disposes the change's review findings, an audit item its audit findings; dispositions are part of the read's own event.
+ 
+@@ -3443,7 +3572,7 @@
+ ===== arc verify --help =====
+ Run a declared gate (or ad hoc command) and record the evidence.
+ 
+-Gate evidence only counts at the change's own head, so the command runs in the change's recorded worktree whichever checkout it was typed in; `--attest` records evidence arc did not run, and `--after-integration` keeps an integrated change's later check as a receipt that is never gate evidence. Acceptance executes local head gates even when imported evidence passed, and selects probes from the delivered patchset's bound brief. Baselines run in scratch checkouts. Declared timeouts also bound output-pipe cleanup after the shell exits. Arc kills the process group and does not wait for escaped descendants; unfinished readers supply no output tail, diagnostic artifact or environment identity. A gate's process group is killed when it ends, so nothing left in it outlives the run. SIGINT, SIGTERM or SIGHUP during a gate kills its group, records nothing from the run and ends arc with that signal. Executed gates capture combined stdout and stderr as private local artifacts: the first 16 MiB per run, retaining 16 completed captures. Events and status carry the producing store, relative path, retained and observed SHA-256 digests and sizes, and truncation or capture errors. Exports carry metadata only; expired files are unavailable diagnostics. Attested evidence carries no output capture. Configured path-stable build storage is leased through preparation, environment probes and gates. Probes never prepare or compile; unavailable storage supplies no environment identity. Storage reuse never supplies a passing gate result. A result whose evidence a busy ledger lock kept from being recorded prints as `not recorded:` and is not evidence; see `arc guide rules-claims`. A command exiting 75 within its timeout records `not-admitted`; see `arc guide change-gates`. Executed receipts separate `wait_ms`, `prepare_ms`, and command `run_ms`; `duration_ms` spans execution, including slot acquisition and in-run preparation. `prepare_ms` also includes preparation before environment probes; a batch charges shared preparation to its first executed command. `cpu_user_ms` and `cpu_system_ms` exclude the holder and are absent unless every descendant was accounted for. `load_average` and `core_count` describe the host at command start. These fields appear in `show --json` and `status`; attestations carry none. Budgets judge command run_ms under arc guide gates. An over-budget raw pass exits 1 unless the busy-host rule accepts it; a refusal needs --rerun. Untimed evidence is unmeasured. Validated `Witness:` and `Change-size:` trailers over `merge-base..head` (`arc guide contributions`) bind reuse identity and pass via `ARC_WITNESSES` and `ARC_CHANGE_SIZE`; target-branch `invariants` files pass via `ARC_INVARIANTS`. Declared timeout_seconds and effective execution_limit_ms are recorded apart. See `arc guide change-gates` for accounting boundaries.
++Gate evidence only counts at the change's own head, so the command runs in the change's recorded worktree whichever checkout it was typed in; `--attest` records evidence arc did not run, and `--after-integration` keeps an integrated change's later check as a receipt that is never gate evidence. Acceptance executes local head gates even when imported evidence passed, and selects probes from the delivered patchset's bound brief. Baselines run in scratch checkouts. Declared timeouts also bound output-pipe cleanup after the shell exits. Arc kills the process group and does not wait for escaped descendants; unfinished readers supply no output tail, diagnostic artifact or environment identity. A gate's process group is killed when it ends, so nothing left in it outlives the run. SIGINT, SIGTERM or SIGHUP during a gate kills its group, records nothing from the run and ends arc with that signal. Executed gates capture combined stdout and stderr as private local artifacts: the first 16 MiB per run, retaining 16 completed captures. Events and status carry the producing store, relative path, retained and observed SHA-256 digests and sizes, and truncation or capture errors. Exports carry metadata only; expired files are unavailable diagnostics. Attested evidence carries no output capture. Configured path-stable build storage is leased through preparation, environment probes and gates. Probes never prepare or compile; unavailable storage supplies no environment identity. Storage reuse never supplies a passing gate result. A result whose evidence a busy ledger lock kept from being recorded prints as `not recorded:` and is not evidence; see `arc guide rules-claims`. A command exiting 75 within its timeout records `not-admitted`; see `arc guide change-gates`. Executed receipts separate `wait_ms`, `prepare_ms`, and command `run_ms`; `duration_ms` spans execution, including slot acquisition and in-run preparation. `prepare_ms` also includes preparation before environment probes; a batch charges shared preparation to its first executed command. `cpu_user_ms` and `cpu_system_ms` exclude the holder and are absent unless every descendant was accounted for. `load_average` and `core_count` describe the host at command start. These fields appear in `show --json` and `status`; attestations carry none. Budgets judge command run_ms under arc guide gates. An over-budget raw pass exits 1 unless the busy-host rule or an active ledger budget suspension (`arc gates suspend`) accepts it; a refusal needs --rerun. Untimed evidence is unmeasured. Validated `Witness:` and `Change-size:` trailers over `merge-base..head` (`arc guide contributions`) bind reuse identity and pass via `ARC_WITNESSES` and `ARC_CHANGE_SIZE`; target-branch `invariants` files pass via `ARC_INVARIANTS`. Declared timeout_seconds and effective execution_limit_ms are recorded apart. See `arc guide change-gates` for accounting boundaries.
+ 
+ Usage: arc verify [OPTIONS] [CHANGE]
+ 
+@@ -3525,7 +3654,7 @@
+           [env: ARC_SANDBOX]
+ 
+       --probe-phase <PROBE_PHASE>
+-          Acceptance-probe evidence phase (defaults to final). Baseline commands run at the brief's base, in a detached scratch checkout under the configured worktrees directory when HEAD differs. Relative directories resolve against the invoking checkout's root; creation, cleanup and printed commands use the same absolute path. The scratch checkout is removed after the run. Failed creation cleans only this attempt's allocation and administrative entries whose gitdir names its path, preserving unrelated registrations. Cleanup confirms the path is absent from Git's worktree inventory before offering manual recreation commands. Failed cleanup reports the retained path and its removal command. Attested baseline evidence requires --tested-revision equal to the base
++          Acceptance-probe evidence phase (defaults to final). Baseline commands run at the brief's base, in a detached scratch checkout under the configured worktrees directory when HEAD differs. If the probe declares `overlay_paths` (or `.arc/gates.toml` `[probes].test_paths` matches changed paths between base and HEAD), arc overlays those HEAD blobs onto the scratch checkout before running and records `overlaid_paths`. Baseline output is checked for zero-test outcomes (`zero-tests`) and overlay compile/import errors against base (`base-compile-error`), recording inconclusive runs fail-closed so they never discharge discrimination. Relative directories resolve against the invoking checkout's root; creation, cleanup and printed commands use the same absolute path. The scratch checkout is removed after the run. Failed creation cleans only this attempt's allocation and administrative entries whose gitdir names its path, preserving unrelated registrations. Cleanup confirms the path is absent from Git's worktree inventory before offering manual recreation commands. Failed cleanup reports the retained path and its removal command. Attested baseline evidence requires --tested-revision equal to the base
+           
+           [possible values: baseline, final]
+ 
+@@ -3583,6 +3712,12 @@
+           
+           Gate declarations come from this destination's local branch ref, including when it differs from the change's recorded target. A same-named tag cannot select the destination. A textual conflict, including a modify/delete conflict, refuses before any gate runs or evidence is recorded; rebase first.
+ 
++      --dry-run
++          Preview selected gates and reuse/execute dispositions without running gates, preparation work, or writing receipts. Supports --all, --gate, and --against (with optional --event, --rerun, and --parallel)
++
++      --json
++          With --dry-run, emit `arc-verify-preview/1` JSON
++
+       --bypass <REASON>
+           Refuse retired gate bypass. Make the gate fit its budget (`arc gates over`), or integrate with recorded debt
+ 
+@@ -3660,7 +3795,7 @@
+ ===== arc rebase --help =====
+ Replay a change's branch onto its target, then snapshot the new head.
+ 
+-Where Git can, arc replays with `git replay`: it runs no hooks, leaves the worktree alone, and writes the new tip to a ref arc reads. The replay runs in a temporary repository with no project configuration, sharing only the object store, so a merge driver or filter the project configures cannot run. The commits it creates carry no signature, whatever the repository configures for commits it makes; `arc rewrite sign` signs a replayed range. Such a replay carries a matching patchset's author coordinates, or completed bound-run attribution established at the original head before replay under `arc guide debt-review`, model included; the replaying session is not its implementer, and the patchset names exactly the tip that replay wrote. A `post-rewrite` hook, a reflog entry, a merge driver, or an inherited `GIT_REFLOG_ACTION` cannot make ordinary work look replayed. A Git that cannot replay, a refusal, or a conflict falls back to `git rebase`, whose result is recorded as ordinary work; a stopped rebase leaves its partial resolution in progress. Before either replays, each commit of the replayed range that the ledger cites and none of the change's keep pins reaches is held under `refs/arc/retained/<change>/<subject>/<commit>`, and each ref created is printed as `retained: <ref> <commit>` (`arc guide rewrites-evidence`); a ref that cannot be created refuses the rebase before anything is replayed. `--contributors` and `--solo` decide the replayed patchset's contributor set; a declared member the replay carries over keeps its recorded coordinate, and one it does not carry is credited as declared. The snapshot links the artifact the change was opened from (`via: begin`) and the plan its brief names (`via: brief`), one link per file; a file named by both is linked once as `begin`. An unavailable artifact is omitted with a warning on stderr. Over another actor's live claim, a rebase without --contributors or --solo refuses before the branch moves. The change stays locked from that check until the replayed head is recorded, so a command acting on the change during the replay reports the lock busy. The recorded patchset carries when the rebase started (`rebase_started_at`), which `arc stats --round-trip` reports as the landing's rebase phase. The gates the replayed head owes are named after it is recorded; a failure to evaluate them is a warning, and the rebase still succeeds
++Where Git can, arc replays with `git replay`: it runs no hooks, leaves the worktree alone, and writes the new tip to a ref arc reads. The replay runs in a temporary repository with no project configuration, sharing only the object store, so a merge driver or filter the project configures cannot run. The commits it creates carry no signature, whatever the repository configures for commits it makes; `arc rewrite sign` signs a replayed range. Such a replay carries a matching patchset's author coordinates, or completed bound-run attribution established at the original head before replay under `arc guide debt-review`, model included; the replaying session is not its implementer, and the patchset names exactly the tip that replay wrote. A `post-rewrite` hook, a reflog entry, a merge driver, or an inherited `GIT_REFLOG_ACTION` cannot make ordinary work look replayed. A Git that cannot replay, a refusal, or a conflict falls back to `git rebase`; an eligible approval carries only through an identical replay (`arc guide repair`). A stopped rebase leaves its partial resolution in progress. Before either replays, each commit of the replayed range that the ledger cites and none of the change's keep pins reaches is held under `refs/arc/retained/<change>/<subject>/<commit>`, and each ref created is printed as `retained: <ref> <commit>` (`arc guide rewrites-evidence`); a ref that cannot be created refuses the rebase before anything is replayed. `--contributors` and `--solo` decide the replayed patchset's contributor set; a declared member the replay carries over keeps its recorded coordinate, and one it does not carry is credited as declared. The snapshot links the artifact the change was opened from (`via: begin`) and the plan its brief names (`via: brief`), one link per file; a file named by both is linked once as `begin`. An unavailable artifact is omitted with a warning on stderr. Over another actor's live claim, a rebase without --contributors or --solo refuses before the branch moves. The change stays locked from that check until the replayed head is recorded, so a command acting on the change during the replay reports the lock busy. The recorded patchset carries when the rebase started (`rebase_started_at`), which `arc stats --round-trip` reports as the landing's rebase phase. The gates the replayed head owes are named after it is recorded; a failure to evaluate them is a warning, and the rebase still succeeds
+ 
+ Usage: arc rebase [OPTIONS] [CHANGE]
+ 
+@@ -4305,7 +4440,7 @@
+ ===== arc integrate --help =====
+ Explicit --provisional prepares one unsigned no-ff merge into an unchecked staging ref under refs/heads/arc/provisional/<local-replica>/<recorded-target>. Canonical policy, review and gate requirements apply. Publication and closure remain owed to the recipient, defaulting to the known authority holder. Recipient flags route an obligation and grant no authority. Provisional prerequisites satisfy local preparation only; authority publication requires canonical closures. Replacing provisional ancestry requires a content replay, a new patchset and fresh review or explicit debt. An unapplied retained reservation on an abandoned change is released by recovery only when the saved refs prove no transition occurred; the intent remains evidence. ID cursors wait until publication or this abandonment. Guarded integration of one change, or of a dependency-ordered queue named by several changes or by --tag.
+ 
+-Refuses a shipped patchset holding a reserved-domain author or committer address, which `arc check` reports as `reserved-identity`; see `arc guide change-integration` for the domains, the range read and re-authoring. Readiness must have read the target revision and merge tree the decision observes; a disagreement refuses with exit 1 and writes nothing (`arc guide change-integration`). Integration runs where the target is checked out. That checkout's tracked modifications refuse, staged or unstaged. Untracked or ignored paths integration does not write are left in place and named in the report; a path integration would write that is already there without being tracked is refused by name. A head the target already contains closes at the target revision that holds it, without a merge commit. When no checkout holds the target, integration takes over the change's own checkout if it still holds the change branch and leaves it on the target. Integration in a slot requires exclusive use before takeover or merge and retains it through the slot's release; a busy slot refuses before either checkout or target changes. A gate's declared environment probe runs against the content being integrated: in this checkout or the change's worktree when either holds it clean, otherwise in a checkout made for it and removed before the merge or the refusal. Probe-only checkouts skip build preparation. The integration event records when the command started on the change (`started_at`), which `arc stats --round-trip` times its integration phase from. The integrated revision and closure event are printed before retention cleanup. A retention cleanup failure, including a ref lock or a hook rejecting deletion, warns with the ref prefixes that may still hold pins and does not fail the recorded integration. Style and history constraints are validated under the target and change locks against each authorization policy reading, retaining the original flags and enforcing the destination's declared actor requirement. Contribution trailers are advisory only: a missing asserted line, or a role line carrying a placeholder or a session id, is advice to rewrite with arc rewrite trailers before integration. Review credit stays in the ledger. Approval clearance and debt derivation use destination plus operator policy; the invoking checkout's unmerged clearance setting does not apply. Destination declarations are pinned to the transition's observed revision; their actor requirement and agreement with authorization are required. Configuration disagreement refuses before merging. A queue's summary includes style and history refusals and all unattempted members. Known history, style, divergence and lifecycle constraints refuse before queue replay or gate preparation, including invoking-store and destination declared-actor requirements. Each member opens the landing store afresh, so earlier landings govern its append policy. Review refusals name the required local or external reviewer's next decision. The integrating role is this command's actor; `--on-behalf-of` records a ceremony subject beside it and never becomes the displayed integrator. Destination names select local branch refs even when a tag has the same name. Ready-to-send reuse requires matching patchset, destination branch and revision, contribution history and authorization. Its event and state retain those coordinates. Fast-forwards bind the ref update to the observed revision and update the checkout with read-tree; checkout failure attempts a guarded ref rollback. Both shapes isolate merge-shaping Git defaults. Transition failure, including checkout takeover, reports ref, HEAD, index and checkout state and preserves local and competing work. Fast-forwards changing initialized submodules refuse before Git mutation regardless of Git submodule ignore settings; use --shape no-ff or integrate manually with submodule updates. Closure publication failure reports whether the event is published, absent or unreadable; inspect publication and durability before retrying. An active claim warns as foreign unless the caller supplies a complete matching actor, harness, and session; absent or empty coordinates cannot match its owner. A change in a slot (arc guide slots) keeps its checkout under any cleanup setting: after recording, arc detaches the clean slot at the landed commit, deletes the merged branch with git branch -d, records slot-released and frees the lease; a slot in use or holding work keeps its lease and the output names the release command. With [slots] warm_after_integrate = true, a successful integration then starts one detached `arc slots warm --limit 1` when no slot's use lock is held, writing its output to warm.log in the pool root; it never blocks or fails the integration, and the output says what it started or why not.
++Refuses a shipped patchset holding a reserved-domain author or committer address, which `arc check` reports as `reserved-identity`; see `arc guide change-integration` for the domains, the range read and re-authoring. Readiness must have read the target revision and merge tree the decision observes; a disagreement refuses with exit 1 and writes nothing (`arc guide change-integration`). Integration runs where the target is checked out. That checkout's tracked modifications refuse, staged or unstaged. Untracked or ignored paths integration does not write are left in place and named in the report; a path integration would write that is already there without being tracked is refused by name. A head the target already contains closes at the target revision that holds it, without a merge commit. When no checkout holds the target, integration takes over the change's own checkout if it still holds the change branch and leaves it on the target. Integration in a slot requires exclusive use before takeover or merge and retains it through the slot's release; a busy slot refuses before either checkout or target changes. A gate's declared environment probe runs against the content being integrated: in this checkout or the change's worktree when either holds it clean, otherwise in a checkout made for it and removed before the merge or the refusal. Probe-only checkouts skip build preparation. The integration event records when the command started on the change (`started_at`), which `arc stats --round-trip` times its integration phase from. The integrated revision and closure event are printed before retention cleanup. A retention cleanup failure, including a ref lock or a hook rejecting deletion, warns with the ref prefixes that may still hold pins and does not fail the recorded integration. Style and history constraints are validated under the target and change locks against each authorization policy reading, retaining the original flags and enforcing the destination's declared actor requirement. Contribution trailers never block integration. By default (`[trailers] auto = true`), integration stamps missing applicable projected role trailers (`Planned-by`, `Implemented-by`, `Reviewed-by`, `Orchestrated-by`; see `--no-trailers` and `arc guide contributions`); post-integration audits stay in the ledger. A role line carrying a placeholder or a session id remains advisory to fix with `arc rewrite trailers --from <rev> --edits <file>` before integration. Approval clearance and debt derivation use destination plus operator policy; the invoking checkout's unmerged clearance setting does not apply. Destination declarations are pinned to the transition's observed revision; their actor requirement and agreement with authorization are required. Configuration disagreement refuses before merging. A queue's summary includes style and history refusals and all unattempted members. Known history, style, divergence and lifecycle constraints refuse before queue replay or gate preparation, including invoking-store and destination declared-actor requirements. Each member opens the landing store afresh, so earlier landings govern its append policy. Review refusals name the required local or external reviewer's next decision. The integrating role is this command's actor; `--on-behalf-of` records a ceremony subject beside it and never becomes the displayed integrator. Destination names select local branch refs even when a tag has the same name. Ready-to-send reuse requires matching patchset, destination branch and revision, contribution history and authorization. Its event and state retain those coordinates. Fast-forwards bind the ref update to the observed revision and update the checkout with read-tree; checkout failure attempts a guarded ref rollback. Both shapes isolate merge-shaping Git defaults. Transition failure, including checkout takeover, reports ref, HEAD, index and checkout state and preserves local and competing work. Fast-forwards changing initialized submodules refuse before Git mutation regardless of Git submodule ignore settings; use --shape no-ff or integrate manually with submodule updates. Closure publication failure reports whether the event is published, absent or unreadable; inspect publication and durability before retrying. An active claim warns as foreign unless the caller supplies a complete matching actor, harness, and session; absent or empty coordinates cannot match its owner. A change in a slot (arc guide slots) keeps its checkout under any cleanup setting: after recording, arc detaches the clean slot at the landed commit, deletes the merged branch with git branch -d, records slot-released and frees the lease; a slot in use or holding work keeps its lease and the output names the release command. With [slots] warm_after_integrate = true, a successful integration then starts one detached `arc slots warm --limit 1` when no slot's use lock is held, writing its output to warm.log in the pool root; it never blocks or fails the integration, and the output says what it started or why not.
+ 
+ Usage: arc integrate [OPTIONS] [CHANGE]...
+ 
+@@ -4399,8 +4534,17 @@
+       --debt <REASON>
+           Integrate without an independent verdict, recording the review this change still owes. One change only: the reason binds to one patchset, so it has nothing to say about a queue. It stands in for a verdict nobody recorded — and for a self-approval policy would reject — in the same invocation. The waiver binds to the patchset's review head, following only signature-only and role-addition rewrites; any other message or content rewrite requires a fresh snapshot and declaration. The debt's production record names the ledger's planner, implementer, orchestrator and integrator. It also keeps the `Implemented-by` values of the commits in the range verbatim as a projection for comparison; a range naming none records an empty list. Trailers never decide a role. It never overrules a reviewer who read this patchset and asked for changes: that is a verdict, not a missing one. The obligation survives closure and `arc query --debt` finds it; discharge it with `arc audit`. A refused integration keeps the debt it declared, and a retry with the same reason reuses it, including a debt held in an import batch. Reuse confirms its backing publication. Divergence observed under the target and change locks refuses before declaration. External Git moving the target after that observation can retain debt. With `--dry-run` nothing is declared: the plan shows the debt. A provisional execution that refuses after the declaration ends its text output with `debt event <id> <written|reused> publication=<state>`; `--json` carries the same receipt
+ 
++      --importance <RANK>
++          Explicit triage importance rank for the debt (`critical`, `high`, `normal`, `low`). Recorded as a separate append-only fact without altering the debt event or integration authorization. Changes touching declared `[danger]` paths default to `high` when undeclared (overridable by an explicit declaration); changes opened `--dangerous` carry a hard `high` floor
++
++          Possible values:
++          - critical: Highest-risk or urgent obligation; drained first
++          - high:     Elevated risk or blast radius; default for declared danger paths and floor for `--dangerous` changes
++          - normal:   Ordinary review obligation (default when undeclared without danger)
++          - low:      Low-risk or routine work; still owed until discharged
++
+       --kind <DEBT_KIND>
+-          What kind of deficit the debt records. Omitted, arc derives it from the ledger; a declared kind wins, because arc cannot tell a merge resolution from a repair. `ineligible-review` records that a read happened by a reviewer routing does not count as independent of the author. Declared, it takes why from `--assessment` or `--qualifier`, and the read from `--read`; arc derives it only under `review_clearance = "assessed"`, for an approval that finds without clearing. `replayed-unread` is only derived: `arc land` records it, and declaring it is refused
++          What kind of deficit the debt records. Omitted, arc derives it from the ledger; a declared kind wins, because arc cannot tell a merge resolution from a repair. `ineligible-review` records that a read happened by a reviewer routing does not count as independent of the author. Declared, it takes why from `--assessment` or `--qualifier`, and the read from `--read`; arc derives it only under `review_clearance = "assessed"`, for an approval that finds without clearing. `findings-deferred` and `replayed-unread` are derived only: final-round integration and `arc land` record them respectively, and declaring it is refused
+ 
+           Possible values:
+           - nothing-read:            No verdict on any patchset of the change
+@@ -4410,6 +4554,7 @@
+           - contributor-only:        Verdicts on the shipped patchset, all of them from its contributors
+           - ineligible-review:       A read happened, by a reviewer routing does not count as independent of the author; the record names the read and why
+           - independent-review:      A read by somebody independent, which nobody supplied. Also what an obligation recorded before kinds existed means
++          - findings-deferred:       A final-round change request shipped with recorded findings
+ 
+       --read <EVENT>
+           The verdict event of the read an `ineligible-review` debt names. Omitted, the latest verdict on the patchset the debt covers. Refused when the patchset has no verdict, or the event is not one of its verdicts
+@@ -4437,7 +4582,7 @@
+   -h, --help
+           Print help (see a summary with '-h')
+ 
+-Arc exits 11 when --shape ff-only encounters a diverged target; run arc rebase <change> --verify and provide fresh review or declared debt. When --into selects a different destination, arc rebase cannot select it: run git rebase <destination> in the change checkout, then arc snapshot <change> --verify and obtain fresh review or debt. Arc exits 17 when a paired replica does not hold integration authority; the refusal names the holder or an offer in flight.
++Arc exits 11 when --shape ff-only encounters a diverged target; run arc rebase <change> --verify and check any review still owed. When --into selects a different destination, arc rebase cannot select it: run git rebase <destination> in the change checkout, then arc snapshot <change> --verify and obtain fresh review or debt. Arc exits 17 when a paired replica does not hold integration authority; the refusal names the holder or an offer in flight.
+ 
+ ===== arc land --help =====
+ Land several changes on their target in one guarded transition
+@@ -4448,7 +4593,7 @@
+ 
+ Arguments:
+   [CHANGES]...
+-          The changes to land; prerequisites among them come first, and the order given breaks ties
++          The changes to land (`<change>` for this repository, or `<project>::<change>` for registered partner repositories). Within one repository prerequisites come first; across repositories, repositories integrate in declared command order after all pass read-only preflight
+ 
+ Options:
+       --actor <ACTOR>
+@@ -4474,7 +4619,7 @@
+           [env: ARC_SESSION]
+ 
+       --json
+-          With --dry-run, print the plan as `arc-landing-plan/1` JSON
++          With --dry-run, print the plan as `arc-landing-plan/1` JSON (or `arc-multi-repo-landing-plan/1` across 2+ repositories)
+ 
+       --session-link <SESSION_LINK>
+           Private acting-session link; see `arc guide identity-options`
+@@ -4525,13 +4670,15 @@
+ Exit status: 0 when the landing completed, recovered, or was abandoned as asked; a refusal before anything moved exits with its blocker's `arc check` code (3 an approval a replay would outrun without --debt, 7 prerequisite, 11 a replay that conflicts, 19 lands-with, 20 a pending landing, 5 no required gates or a gate failed); 1 for any other refusal, including a field that moved during the gate or an attempt recovery cannot finish; 17 when a paired replica does not hold integration authority.
+ 
+ ===== arc debt --help =====
+-Record a review obligation this change carries but has not discharged
++Record a review obligation this change carries, or set its triage importance rank
++
++Pass `--reason` to declare a debt (optionally alongside `--importance` and `--note`), or pass `--importance` alone to rank an in-force debt without altering its bound patchset or discharge rules. Importance is orthogonal to deficit kind (`arc guide debt-recovery`) and never weakens or discharges an obligation.
+ 
+ A waiver binds to the patchset's review head, following only signature-only and role-addition rewrites. Any other message or content rewrite requires a fresh snapshot and declaration before debt can waive review of that head. The production record names the ledger's planner, implementer, orchestrator and integrator. It also keeps the `Implemented-by` values of the commits in the range verbatim as a projection for comparison; a range naming none records an empty list. Trailers never decide a role.
+ 
+ With `--extent` or `--extent-paths` the debt names what the owed review must cover, resolved against the patchset it binds to, or once the change closed against what shipped: for a member landed by replay, the range it landed as. Only a read whose extent covers it discharges it; any other read is listed beside it as partial coverage (`arc guide debt-obligations`).
+ 
+-Usage: arc debt [OPTIONS] --reason <REASON> <CHANGE>
++Usage: arc debt [OPTIONS] <CHANGE>
+ 
+ Arguments:
+   <CHANGE>
+@@ -4542,15 +4689,32 @@
+           Acting identity; see `arc guide identity-options`
+ 
+       --reason <REASON>
+-          What review is owed, and why it could not run. The debt already in force, declared again unchanged, is reused rather than recorded twice. Extents compare at their signature-only or role-addition successors; confirmation syncs the unchanged backing publication. Imported obligations confirm the event in its backing import batch
++          What review is owed, and why it could not run. Required unless `--importance` is given to rank an in-force debt. The debt already in force, declared again unchanged, is reused rather than recorded twice. Extents compare at their signature-only or role-addition successors; confirmation syncs the unchanged backing publication. Imported obligations confirm the event in its backing import batch
+ 
+       --harness <HARNESS>
+           Acting harness; see `arc guide identity-options`
+           
+           [env: ARC_HARNESS]
+ 
++      --importance <IMPORTANCE>
++          Explicit triage importance rank for this change's review debt (`critical`, `high`, `normal`, `low`). Attaches to the change and carries forward across debt re-declarations without modifying the debt event or its patchset binding. Changes integrated touching a declared `[danger]` path default to `high` when undeclared (overridable by an explicit declaration); changes opened `--dangerous` carry a hard `high` floor
++
++          Possible values:
++          - critical: Highest-risk or urgent obligation; drained first
++          - high:     Elevated risk or blast radius; default for declared danger paths and floor for `--dangerous` changes
++          - normal:   Ordinary review obligation (default when undeclared without danger)
++          - low:      Low-risk or routine work; still owed until discharged
++
++      --note <WHY>
++          Optional explanation recorded beside `--importance`
++
++      --session <SESSION>
++          Native acting session; see `arc guide identity-options`
++          
++          [env: ARC_SESSION]
++
+       --kind <KIND>
+-          What kind of deficit this records. Omitted, arc derives it from the ledger; a declared kind wins, because arc cannot tell a merge resolution from a repair. `ineligible-review` records that a read happened by a reviewer routing does not count as independent of the author. Declared, it takes why from `--assessment` or `--qualifier`, and the read from `--read`; arc derives it only under `review_clearance = "assessed"`, for an approval that finds without clearing. `replayed-unread` is only derived: `arc land` records it, and declaring it is refused
++          What kind of deficit this records. Omitted, arc derives it from the ledger; a declared kind wins, because arc cannot tell a merge resolution from a repair. `ineligible-review` records that a read happened by a reviewer routing does not count as independent of the author. Declared, it takes why from `--assessment` or `--qualifier`, and the read from `--read`; arc derives it only under `review_clearance = "assessed"`, for an approval that finds without clearing. `findings-deferred` and `replayed-unread` are derived only: final-round integration and `arc land` record them respectively, and declaring it is refused
+ 
+           Possible values:
+           - nothing-read:            No verdict on any patchset of the change
+@@ -4560,17 +4724,7 @@
+           - contributor-only:        Verdicts on the shipped patchset, all of them from its contributors
+           - ineligible-review:       A read happened, by a reviewer routing does not count as independent of the author; the record names the read and why
+           - independent-review:      A read by somebody independent, which nobody supplied. Also what an obligation recorded before kinds existed means
+-
+-      --read <EVENT>
+-          The verdict or audit event of the read an `ineligible-review` debt names: a verdict on the patchset the debt covers or, once the change integrated, an audit of what shipped. Omitted, the latest such verdict, else the latest audit. Refused when there is neither, or the event is not one of them
+-
+-      --session <SESSION>
+-          Native acting session; see `arc guide identity-options`
+-          
+-          [env: ARC_SESSION]
+-
+-      --assessment <FILE>
+-          Why routing did not count that read: an `agent-routing assess --json` file (schema `agent-routing-assessment/1` or `/2`). arc keeps its qualifiers, route version and independence, and never its tiers; it validates the shape and computes no family, tier or floor. The record reads as assessed. A file under which that read would discharge the debt is refused: without `review_clearance` its independence decides, under it the read's clearance does
++          - findings-deferred:       A final-round change request shipped with recorded findings
+ 
+       --session-link <SESSION_LINK>
+           Private acting-session link; see `arc guide identity-options`
+@@ -4580,6 +4734,17 @@
+       --model <MODEL>
+           Declared model and effort; see `arc guide identity-options`
+ 
++      --read <EVENT>
++          The verdict or audit event of the read an `ineligible-review` debt names: a verdict on the patchset the debt covers or, once the change integrated, an audit of what shipped. Omitted, the latest such verdict, else the latest audit. Refused when there is neither, or the event is not one of them
++
++      --assessment <FILE>
++          Why routing did not count that read: an `agent-routing assess --json` file (schema `agent-routing-assessment/1` or `/2`). arc keeps its qualifiers, route version and independence, and never its tiers; it validates the shape and computes no family, tier or floor. The record reads as assessed. A file under which that read would discharge the debt is refused: without `review_clearance` its independence decides, under it the read's clearance does
++
++      --on-behalf-of <ON_BEHALF_OF>
++          Represented subject; an empty declared model or effort refuses; see `arc guide identity-options`
++          
++          [env: ARC_ON_BEHALF_OF]
++
+       --qualifier <QUALIFIER>
+           A qualifier named by hand, repeatable: `same-model`, `same-family`, `below-floor`, `floor-unknown`, `reviewer-unseated`. The record reads as declared, which nothing corroborates
+ 
+@@ -4591,10 +4756,13 @@
+           - reviewer-unseated: The reviewer holds no seated review tier, so no floor can place it
+           - below-clearance:   The reviewer's review tier at its effort is below the clearance floor: its read may find defects but does not clear
+ 
+-      --on-behalf-of <ON_BEHALF_OF>
+-          Represented subject; an empty declared model or effort refuses; see `arc guide identity-options`
++      --role <ROLE>
++          Execution boundary; see `arc guide identity-options`
+           
+-          [env: ARC_ON_BEHALF_OF]
++          [env: ARC_ROLE]
++
++      --change <change_flag>
++          Change selection; see `arc guide identity-options`
+ 
+       --route-version <VERSION>
+           The routing version that assessed the read, with `--qualifier`. Recorded as a coordinate and nothing else
+@@ -4605,13 +4773,10 @@
+           Possible values:
+           - whole: The whole subject: every entry of the domain
+ 
+-      --role <ROLE>
+-          Execution boundary; see `arc guide identity-options`
++      --sandbox <SANDBOX>
++          Home-directory prefix; see `arc guide identity-options`
+           
+-          [env: ARC_ROLE]
+-
+-      --change <change_flag>
+-          Change selection; see `arc guide identity-options`
++          [env: ARC_SANDBOX]
+ 
+       --extent-paths <GLOB>...
+           What the owed review must cover: the entries of the subject these path globs match (`**` spans directories, `*` stops at one, a trailing `/` names a subtree). Each glob resolves, before anything is written, to every matching path with its blob at the subject's revision, and in the diff domain to each deletion with its blob at the base. The glob is never stored. A glob matching nothing is refused
+@@ -4619,11 +4784,6 @@
+       --extent-exclude <GLOB>...
+           Entries `--extent-paths` leaves out, as globs resolved the same way and recorded as the extent's exclusions. A glob matching nothing, or exclusions leaving no entry, is refused
+ 
+-      --sandbox <SANDBOX>
+-          Home-directory prefix; see `arc guide identity-options`
+-          
+-          [env: ARC_SANDBOX]
+-
+       --extent-domain <DOMAIN>
+           The extent's domain: `diff`, the change from its patchset's base to its head (the default), or `tree`, the candidate tree at that head. A read of one domain never covers an obligation of the other
+ 
+@@ -5833,7 +5993,7 @@
+ 
+ Recent activity without filed artifacts or a naming handoff/conclusion is marked unfiled. Filing counts include direct writes and published transition successors, with import and spool provenance. Stale filings name the `journal filed` query; plain reads record no activity. Project memories precede global memory titles with their ages in days; bodies are read on demand with journal show --global. An unavailable journal carries its own warning, including global_memory_error or project_journal_error in JSON; readable sources remain in the output. Each recording backend is queried once with an unrestricted candidate window. Backend scan bounds and failures appear in session_discovery_errors; readable rows remain ranked by recorded activity. Pending transitions carry a diagnostic and do not count as filings or naming handoffs/conclusions. Publication requires the supersedes link and a complete staged body match or the source's recorded retirement; a readable successor prefix is insufficient. Text warns when the running build differs from HEAD in an arc-ledger checkout: older for an ancestor, differs otherwise, with dirty builds identified. Other projects and unknown build revisions have no warning. Unreadable changes are named with their errors on stderr; readable changes remain in the output The worktree filesystem is measured at the configured worktree root; a configuration that cannot be loaded measures the current checkout and warns on stderr Provisional integration obligations have a separate section and do not count as review debt. Recorded producer models that are missing, placeholders or session ids print as model not recorded. JSON production identities and review coverage retain raw values with model_recorded: false; valid models omit the flag. JSON recent sessions retain raw models with model_recorded: false when the model is missing, a placeholder or a session id; valid models omit it.
+ 
+-Human ledger sections name guide topics for the blockers already observed. A journal project outside Git reports its journal without a ledger; ledger, replica and worktrees are null in JSON.
++Human ledger sections name guide topics for the blockers already observed. Open changes with post-review scope expansion carry a derived `[scope-expanded]` marker (`scope_expanded` in JSON), computed solely from recorded patchset footprints and ledger events without per-change Git diffs. A journal project outside Git reports its journal without a ledger; ledger, replica and worktrees are null in JSON.
+ 
+ Each intake configured as `[intake.<name>]` in the user config adds one line, `intake: <name>: <n> open items`, and the JSON field `intake` lists `{name, open}` per intake. Catchup only counts: it never reads, prints, or triages an item. A command that cannot start, exits non-zero, overruns 2 s, or prints no top-level integer `total` gives `intake: <name>: unavailable (<reason>)` and `{name, unavailable}`, and leaves the exit code alone. Nothing configured prints no intake line.
+ 
+@@ -5919,10 +6079,10 @@
+           [env: ARC_HARNESS]
+ 
+       --title <TITLE>
+-          Title for the `# <title>` heading; a body opening on prose is otherwise headed from the topic slug
++          Title for the `# <title>` heading; refuses if the body already opens with an H1 (`# `); a body opening on prose is otherwise headed from the topic slug
+ 
+       --scaffold <SCAFFOLD>
+-          Scaffold template around the body (.arc/templates/<name>.md or a built-in: sol-low, sol-high, reviewer, discussion, feedback). The body takes the place of the template's `{{body}}` line, or follows a template without one; a heading the body opens with stays the artifact's first line
++          Scaffold template around the body (.arc/templates/<name>.md or a built-in: sol-low, sol-high, reviewer, bounded, discussion, feedback). The body takes the place of the template's `{{body}}` line, or follows a template without one; a heading the body opens with stays the artifact's first line
+ 
+       --session <SESSION>
+           Native acting session; see `arc guide identity-options`
+@@ -6072,23 +6232,25 @@
+           Print help (see a summary with '-h')
+ 
+ ===== arc progress --help =====
+-Where each series of work stands: its items, their stages, and what waits on a person. Read on request; nothing else prints it.
++Where each series of work stands: its items, their stages, proof status, and what waits on a person.
+ 
+-A series is a `progress` journal artifact whose items are journal events, one per edit. A linked item's stage is what its change's events in the ledger holding it record, this project's or another registered project's; `arc status` is the live reading. Without an argument, every series not retired, each in full, then each related series of another project in compact form. The default is a view for a person, painted when standard output is a terminal; `--plain` prints every recorded fact as text and `--json` the versioned `arc-progress/1`. See `arc guide progress`.
++A series is a `progress` journal artifact whose items are journal events, one per edit. A linked item's stage is what its change's events in the ledger holding it record, this project's or another registered project's; `arc status` is the live reading. Multiple items may link to one change, and opt-in `proof = required` items block local readiness until covered by a discriminating brief probe. Without an argument, or with `arc progress list`, every series not retired is printed in full, then each related series of another project in compact form. Also available via the `arc series` alias. The default is a view for a person, painted when standard output is a terminal; `--plain` prints every recorded fact as text and `--json` the versioned `arc-progress/1`. See `arc guide progress`.
+ 
+ Usage: arc progress [OPTIONS] [SERIES]
+        arc progress <COMMAND>
+ 
+ Commands:
++  list      List every active (non-retired) series of this project
+   start     Start a series: write a `progress` artifact and declare its items
+-  add       Add an item, at the end unless placed; prints its id
++  add       Add one item (or bulk-import many atomically with `--from-tsv`); prints assigned ids
+   rename    Rename an item; its id stays
+   move      Move an item before or after another
+   drop      Drop an item with a reason; it stays visible and leaves the count
+   done      Mark done an item no change carries
+   reopen    Reopen a done or dropped item, linked or not
+-  link      Link an item to a change, of this project's ledger or another's
++  link      Link one or more items of one or more local series to a change, of this project's ledger or another's
+   unlink    Remove an item's link to its change
++  proof     Set the proof requirement on a series default or a single standing item
+   source    Bind an item to its originating journal artifact (`todo`, `feature-request`, `plan`, or `handoff`)
+   unsource  Remove an item's originating journal artifact link
+   waves     Manage declared waves on a series (add, rename, move, remove)
+@@ -6238,7 +6400,7 @@
+ ===== arc journal --help =====
+ Cross-harness project and operator journals over plain Markdown.
+ 
+-Events replay in append order; timestamps record observation time. Project reads also resolve from their journal directory; project writes name the checkout they need. --global works from any directory. Outside Git, `journal bind` creates a durable project. ARC_JOURNAL_DIR writes record no project binding.
++Events replay in append order; timestamps record observation time. Project reads also resolve from their journal directory; project writes name the checkout they need. --global works from any directory. Outside Git, `journal bind` creates a durable project. ARC_JOURNAL_DIR writes record no project binding. `journal questions` surfaces same-journal progress and milestone waits and groups `--handle` ballots into numbered slots; `journal answer` settles single questions or `--handle --batch` ballots and reports cleared waits with derived post-answer readiness.
+ 
+ Usage: arc journal [OPTIONS] <COMMAND>
+ 
+@@ -6274,8 +6436,8 @@
+   question         Pose a question on a discussion that only a person can settle, and emit a typed `question` event
+   checkpoint       Append a work checkpoint to an artifact this session has claimed: where the work stands, what comes next, and what a successor should read
+   scaffolds        List the scaffolds a write can add to its body, and print one before using it
+-  questions        Every open question, across the journal
+-  answer           Settle an open question by choosing one of its options
++  questions        Every open question, across the journal, or one handle-grouped ballot
++  answer           Settle one open question, or answer a handle-grouped ballot in batch
+   suggest          Suggest one of a question's options without settling it
+   delivered        Record that a caller delivered an open question to somebody
+   correct          Replace one field of one recorded entry without rewriting it
+@@ -6294,7 +6456,7 @@
+   stamp            Print the current UTC timestamp in the journal house format (read-only) Records no events; ledger reads do not require a parseable append policy
+   lane             Manage advisory session work lanes
+   workbench        Open a workbench: a directory in the journal for working material that outlives a session
+-  consume          Mark an artifact consumed so it leaves the `open` queue
++  consume          Mark one or more artifacts consumed so they leave the `open` queue
+   reopen           Reverse a recorded consumption without rewriting the event log
+   transition       Change a live artifact's workflow kind without rewriting history: a typed successor is written, linked back with `supersedes`, and the source is retired as superseded
+   promote          Promote a live project memory into the operator journal
+@@ -6476,7 +6638,7 @@
+ ===== arc gates resume --help =====
+ End every budget suspension in force on this ledger
+ 
+-Judgement is strict again from the next reading. See arc guide gates.
++Judgement is strict again from the next reading. Open to any execution role (unlike `arc gates suspend`, which is lead-only). See `arc guide gates`.
+ 
+ Usage: arc gates resume [OPTIONS]
+ 
+@@ -8454,7 +8616,7 @@
+ ===== arc candidate verify --help =====
+ Evaluate a candidate: run the required gates of its brief's change, as that change's target declares them, against the candidate's tree.
+ 
+-The tree is checked out in a scratch worktree, removed afterwards, and each gate's environment probe runs there first. Each gate records `candidate-verified` as a repository event keyed by the tree, with the gate, its command, timeout, and environment probe as declared when it ran, the environment identity the probe yielded, and the result; `evaluation: <event>` names it for `select --evaluation`. A hostname that cannot be read is recorded as `unknown`. These are the only evaluations: evidence received from an external execution is recorded by `register --evidence-file` and is no evaluation. Diagnostic capture follows verify: private combined stdout and stderr, 16 MiB per file and 16 completed files, with digests, sizes and explicit truncation or capture errors in the event. Exports carry metadata only. A gate command that exits 75 records `not-admitted`, as a change gate does: nothing ran, so it is no passing evaluation and is reported as unrun rather than failed. Exits 0 when every gate run passes and the budget judge of `arc guide gates` accepts its command time, and 1 otherwise: an over-budget or unmeasured pass is recorded as a pass, its line names the refusal, and selection refuses it as an evaluation. Refused: `unknown-candidate`; `unknown-gate` for a --gate the change is not required to pass; `target-unreadable` when the target cannot be read
++The tree is checked out in a scratch worktree, removed afterwards, and each gate's environment probe runs there first. Each gate records `candidate-verified` as a repository event keyed by the tree, with the gate, its command, timeout, and environment probe as declared when it ran, the environment identity the probe yielded, and the result; `evaluation: <event>` names it for `select --evaluation`. A hostname that cannot be read is recorded as `unknown`. These are the only evaluations: evidence received from an external execution is recorded by `register --evidence-file` and is no evaluation. Diagnostic capture follows verify: private combined stdout and stderr, 16 MiB per file and 16 completed files, with digests, sizes and explicit truncation or capture errors in the event. Exports carry metadata only. A gate command that exits 75 records `not-admitted`, as a change gate does: nothing ran, so it is no passing evaluation and is reported as unrun rather than failed. Exits 0 when every gate run passes and the budget judge of `arc guide gates` accepts its command time (including under the busy-host rule or an active ledger budget suspension), and 1 otherwise: an over-budget or unmeasured pass is recorded as a pass, its line names the refusal, and selection and promotion judge it under the budgets and suspensions in force when they run. Refused: `unknown-candidate`; `unknown-gate` for a --gate the change is not required to pass; `target-unreadable` when the target cannot be read
+ 
+ Usage: arc candidate verify [OPTIONS] <ID>
+ 
+@@ -11847,6 +12009,65 @@
+   -h, --help
+           Print help (see a summary with '-h')
+ 
++===== arc progress list --help =====
++List every active (non-retired) series of this project
++
++Equivalent to bare `arc progress`, accepting `--plain`, `--json`, and `--ready`.
++
++Usage: arc progress list [OPTIONS]
++
++Options:
++      --actor <ACTOR>
++          Acting identity; see `arc guide identity-options`
++
++      --plain
++          Print the complete text, one fact per line and never painted, instead of the terminal view
++
++      --harness <HARNESS>
++          Acting harness; see `arc guide identity-options`
++          
++          [env: ARC_HARNESS]
++
++      --json
++          Emit structured JSON (arc-progress/1) instead of text
++
++      --ready
++          Show only currently ready items (unlinked, unblocked, unclaimed, and not waiting on a person)
++
++      --session <SESSION>
++          Native acting session; see `arc guide identity-options`
++          
++          [env: ARC_SESSION]
++
++      --session-link <SESSION_LINK>
++          Private acting-session link; see `arc guide identity-options`
++          
++          [env: ARC_SESSION_LINK]
++
++      --model <MODEL>
++          Declared model and effort; see `arc guide identity-options`
++
++      --on-behalf-of <ON_BEHALF_OF>
++          Represented subject; an empty declared model or effort refuses; see `arc guide identity-options`
++          
++          [env: ARC_ON_BEHALF_OF]
++
++      --role <ROLE>
++          Execution boundary; see `arc guide identity-options`
++          
++          [env: ARC_ROLE]
++
++      --change <change_flag>
++          Change selection; see `arc guide identity-options`
++
++      --sandbox <SANDBOX>
++          Home-directory prefix; see `arc guide identity-options`
++          
++          [env: ARC_SANDBOX]
++
++  -h, --help
++          Print help (see a summary with '-h')
++
+ ===== arc progress start --help =====
+ Start a series: write a `progress` artifact and declare its items
+ 
+@@ -11914,6 +12135,11 @@
+       --change <change_flag>
+           Change selection; see `arc guide identity-options`
+ 
++      --proof <PROOF>
++          Default proof mode for standing items in this series (`required` enforces a covering, discriminating acceptance probe before integration; `none` leaves proof off by default)
++          
++          [possible values: required, none]
++
+       --sandbox <SANDBOX>
+           Home-directory prefix; see `arc guide identity-options`
+           
+@@ -11923,16 +12149,18 @@
+           Print help (see a summary with '-h')
+ 
+ ===== arc progress add --help =====
+-Add an item, at the end unless placed; prints its id
++Add one item (or bulk-import many atomically with `--from-tsv`); prints assigned ids
++
++Adds a single item at the end (or placed with `--before`/`--after`), or imports many items atomically from a UTF-8 tab-separated file (or `-` for stdin) with `--from-tsv`. TSV columns are `title`, `source`, `wave`, `depends` (comma-separated item references in the file, series, or another series), and `proof` (`required`, `none`, or empty); blank lines and `#` comments are skipped, and an optional header row maps columns by name. Every row and dependency cycle is validated before any event is written; any error refuses the whole file. Pass `--dry-run` with `--from-tsv` to validate and print prospective items without writing.
+ 
+-Usage: arc progress add [OPTIONS] <SERIES> <TITLE>
++Usage: arc progress add [OPTIONS] <SERIES> [TITLE]
+ 
+ Arguments:
+   <SERIES>
+           Series filename or topic
+ 
+-  <TITLE>
+-          The item's title, one line
++  [TITLE]
++          The item's title, one line (required unless `--from-tsv` is passed)
+ 
+ Options:
+       --actor <ACTOR>
+@@ -11976,6 +12204,14 @@
+           
+           [env: ARC_ON_BEHALF_OF]
+ 
++      --proof <PROOF>
++          Override the series proof mode for this item (`required` or `none`)
++          
++          [possible values: required, none]
++
++      --from-tsv <FILE>
++          Import items atomically from a UTF-8 TSV file (or `-` for stdin)
++
+       --role <ROLE>
+           Execution boundary; see `arc guide identity-options`
+           
+@@ -11984,6 +12220,9 @@
+       --change <change_flag>
+           Change selection; see `arc guide identity-options`
+ 
++      --dry-run
++          Validate `--from-tsv` against the live series and print prospective items without writing any journal events
++
+       --sandbox <SANDBOX>
+           Home-directory prefix; see `arc guide identity-options`
+           
+@@ -12293,15 +12532,15 @@
+           Print help (see a summary with '-h')
+ 
+ ===== arc progress link --help =====
+-Link an item to a change, of this project's ledger or another's
++Link one or more items of one or more local series to a change, of this project's ledger or another's
+ 
+-The item's stage then follows the change, read from the ledger that holds it. An item already linked takes a new link only when its change closed without integrating, and only while its link is still the one this command read. `arc begin <slug> --item <series>:<item>` links at the moment a change of this project is opened.
++Each item's stage then follows the change, read from the ledger that holds it. Pass additional items with repeatable `--item <ITEM>` (in the same series) or `--item <SERIES:ITEM>` (in another local series; never comma-separated lists); every item is validated before any event is written. An item already linked takes a new link only when its change closed without integrating, and only while its link is still the one this command read. `arc begin <slug> --item <series>:<item>` (repeatable) links at the moment a change of this project is opened.
+ 
+ Usage: arc progress link [OPTIONS] <SERIES> <ITEM> <CHANGE>
+ 
+ Arguments:
+   <SERIES>
+-          Series filename or topic
++          Series filename or topic for the first item (and bare `--item` ids)
+ 
+   <ITEM>
+           Item id, such as i3
+@@ -12313,6 +12552,9 @@
+       --actor <ACTOR>
+           Acting identity; see `arc guide identity-options`
+ 
++      --item <ITEM|SERIES:ITEM>
++          Additional item id (`ITEM` in the same series, or `SERIES:ITEM` in another local series; repeatable; comma-separated lists are refused)
++
+       --harness <HARNESS>
+           Acting harness; see `arc guide identity-options`
+           
+@@ -12407,6 +12649,71 @@
+   -h, --help
+           Print help (see a summary with '-h')
+ 
++===== arc progress proof --help =====
++Set the proof requirement on a series default or a single standing item
++
++Sets the series' default proof mode (`arc progress proof <SERIES> <required|none>`) or overrides a single standing item's proof mode independently of the series default (`arc progress proof <SERIES> <ITEM> <required|none>` or `--item <ITEM>`). Proof enforcement is local-journal-only: only active, unretired progress series in this project's journal block readiness when a linked standing item requires proof.
++
++Usage: arc progress proof [OPTIONS] <SERIES> <ITEM|MODE> [MODE]
++
++Arguments:
++  <SERIES>
++          Series filename or topic
++
++  <ITEM|MODE>
++          Standing item id (such as `i3`) when followed by MODE, or the proof mode (`required` or `none`) when setting the series default
++
++  [MODE]
++          Proof mode (`required` or `none`) when a positional item id precedes it
++          
++          [possible values: required, none]
++
++Options:
++      --actor <ACTOR>
++          Acting identity; see `arc guide identity-options`
++
++      --item <ITEM>
++          Override a single item's proof mode instead of the series default
++
++      --harness <HARNESS>
++          Acting harness; see `arc guide identity-options`
++          
++          [env: ARC_HARNESS]
++
++      --session <SESSION>
++          Native acting session; see `arc guide identity-options`
++          
++          [env: ARC_SESSION]
++
++      --session-link <SESSION_LINK>
++          Private acting-session link; see `arc guide identity-options`
++          
++          [env: ARC_SESSION_LINK]
++
++      --model <MODEL>
++          Declared model and effort; see `arc guide identity-options`
++
++      --on-behalf-of <ON_BEHALF_OF>
++          Represented subject; an empty declared model or effort refuses; see `arc guide identity-options`
++          
++          [env: ARC_ON_BEHALF_OF]
++
++      --role <ROLE>
++          Execution boundary; see `arc guide identity-options`
++          
++          [env: ARC_ROLE]
++
++      --change <change_flag>
++          Change selection; see `arc guide identity-options`
++
++      --sandbox <SANDBOX>
++          Home-directory prefix; see `arc guide identity-options`
++          
++          [env: ARC_SANDBOX]
++
++  -h, --help
++          Print help (see a summary with '-h')
++
+ ===== arc progress source --help =====
+ Bind an item to its originating journal artifact (`todo`, `feature-request`, `plan`, or `handoff`)
+ 
+@@ -13263,6 +13570,9 @@
+           
+           [env: ARC_SESSION_LINK]
+ 
++      --brief-scaffold <SCAFFOLD>
++          Default brief scaffold inherited by `arc begin --item` on local tracks
++
+       --model <MODEL>
+           Declared model and effort; see `arc guide identity-options`
+ 
+@@ -13271,6 +13581,12 @@
+           
+           [env: ARC_ON_BEHALF_OF]
+ 
++      --review-rounds <REVIEW_ROUNDS>
++          Default final review round for changes linked to this milestone's local tracks
++
++      --final-round-max-lines <FINAL_ROUND_MAX_LINES>
++          Default maximum changed lines in an unreviewed final-round fix range for changes linked to this milestone's local tracks
++
+       --role <ROLE>
+           Execution boundary; see `arc guide identity-options`
+           
+@@ -13279,6 +13595,9 @@
+       --change <change_flag>
+           Change selection; see `arc guide identity-options`
+ 
++      --must-read <LOCATOR>
++          Default `--must-read` locator inherited by `arc begin --item` on local tracks (repeatable)
++
+       --sandbox <SANDBOX>
+           Home-directory prefix; see `arc guide identity-options`
+           
+@@ -13832,10 +14151,10 @@
+           [env: ARC_HARNESS]
+ 
+       --title <TITLE>
+-          Title for the `# <title>` heading; a body opening on prose is otherwise headed from the topic slug
++          Title for the `# <title>` heading; refuses if the body already opens with an H1 (`# `); a body opening on prose is otherwise headed from the topic slug
+ 
+       --scaffold <SCAFFOLD>
+-          Scaffold template around the body (.arc/templates/<name>.md or a built-in: sol-low, sol-high, reviewer, discussion, feedback). The body takes the place of the template's `{{body}}` line, or follows a template without one; a heading the body opens with stays the artifact's first line
++          Scaffold template around the body (.arc/templates/<name>.md or a built-in: sol-low, sol-high, reviewer, bounded, discussion, feedback). The body takes the place of the template's `{{body}}` line, or follows a template without one; a heading the body opens with stays the artifact's first line
+ 
+       --session <SESSION>
+           Native acting session; see `arc guide identity-options`
+@@ -13923,10 +14242,10 @@
+           [env: ARC_HARNESS]
+ 
+       --title <TITLE>
+-          Title for the `# <title>` heading; a body opening on prose is otherwise headed from the topic slug
++          Title for the `# <title>` heading; refuses if the body already opens with an H1 (`# `); a body opening on prose is otherwise headed from the topic slug
+ 
+       --scaffold <SCAFFOLD>
+-          Scaffold template around the body (.arc/templates/<name>.md or a built-in: sol-low, sol-high, reviewer, discussion, feedback). The body takes the place of the template's `{{body}}` line, or follows a template without one; a heading the body opens with stays the artifact's first line
++          Scaffold template around the body (.arc/templates/<name>.md or a built-in: sol-low, sol-high, reviewer, bounded, discussion, feedback). The body takes the place of the template's `{{body}}` line, or follows a template without one; a heading the body opens with stays the artifact's first line
+ 
+       --session <SESSION>
+           Native acting session; see `arc guide identity-options`
+@@ -14008,10 +14327,10 @@
+           [env: ARC_HARNESS]
+ 
+       --title <TITLE>
+-          Title for the `# <title>` heading; a body opening on prose is otherwise headed from the topic slug
++          Title for the `# <title>` heading; refuses if the body already opens with an H1 (`# `); a body opening on prose is otherwise headed from the topic slug
+ 
+       --scaffold <SCAFFOLD>
+-          Scaffold template around the body (.arc/templates/<name>.md or a built-in: sol-low, sol-high, reviewer, discussion, feedback). The body takes the place of the template's `{{body}}` line, or follows a template without one; a heading the body opens with stays the artifact's first line
++          Scaffold template around the body (.arc/templates/<name>.md or a built-in: sol-low, sol-high, reviewer, bounded, discussion, feedback). The body takes the place of the template's `{{body}}` line, or follows a template without one; a heading the body opens with stays the artifact's first line
+ 
+       --session <SESSION>
+           Native acting session; see `arc guide identity-options`
+@@ -14093,10 +14412,10 @@
+           [env: ARC_HARNESS]
+ 
+       --title <TITLE>
+-          Title for the `# <title>` heading; a body opening on prose is otherwise headed from the topic slug
++          Title for the `# <title>` heading; refuses if the body already opens with an H1 (`# `); a body opening on prose is otherwise headed from the topic slug
+ 
+       --scaffold <SCAFFOLD>
+-          Scaffold template around the body (.arc/templates/<name>.md or a built-in: sol-low, sol-high, reviewer, discussion, feedback). The body takes the place of the template's `{{body}}` line, or follows a template without one; a heading the body opens with stays the artifact's first line
++          Scaffold template around the body (.arc/templates/<name>.md or a built-in: sol-low, sol-high, reviewer, bounded, discussion, feedback). The body takes the place of the template's `{{body}}` line, or follows a template without one; a heading the body opens with stays the artifact's first line
+ 
+       --session <SESSION>
+           Native acting session; see `arc guide identity-options`
+@@ -14184,10 +14503,10 @@
+           [env: ARC_HARNESS]
+ 
+       --title <TITLE>
+-          Title for the `# <title>` heading; a body opening on prose is otherwise headed from the topic slug
++          Title for the `# <title>` heading; refuses if the body already opens with an H1 (`# `); a body opening on prose is otherwise headed from the topic slug
+ 
+       --scaffold <SCAFFOLD>
+-          Scaffold template around the body (.arc/templates/<name>.md or a built-in: sol-low, sol-high, reviewer, discussion, feedback). The body takes the place of the template's `{{body}}` line, or follows a template without one; a heading the body opens with stays the artifact's first line
++          Scaffold template around the body (.arc/templates/<name>.md or a built-in: sol-low, sol-high, reviewer, bounded, discussion, feedback). The body takes the place of the template's `{{body}}` line, or follows a template without one; a heading the body opens with stays the artifact's first line
+ 
+       --session <SESSION>
+           Native acting session; see `arc guide identity-options`
+@@ -14269,10 +14588,10 @@
+           [env: ARC_HARNESS]
+ 
+       --title <TITLE>
+-          Title for the `# <title>` heading; a body opening on prose is otherwise headed from the topic slug
++          Title for the `# <title>` heading; refuses if the body already opens with an H1 (`# `); a body opening on prose is otherwise headed from the topic slug
+ 
+       --scaffold <SCAFFOLD>
+-          Scaffold template around the body (.arc/templates/<name>.md or a built-in: sol-low, sol-high, reviewer, discussion, feedback). The body takes the place of the template's `{{body}}` line, or follows a template without one; a heading the body opens with stays the artifact's first line
++          Scaffold template around the body (.arc/templates/<name>.md or a built-in: sol-low, sol-high, reviewer, bounded, discussion, feedback). The body takes the place of the template's `{{body}}` line, or follows a template without one; a heading the body opens with stays the artifact's first line
+ 
+       --session <SESSION>
+           Native acting session; see `arc guide identity-options`
+@@ -14354,10 +14673,10 @@
+           [env: ARC_HARNESS]
+ 
+       --title <TITLE>
+-          Title for the `# <title>` heading; a body opening on prose is otherwise headed from the topic slug
++          Title for the `# <title>` heading; refuses if the body already opens with an H1 (`# `); a body opening on prose is otherwise headed from the topic slug
+ 
+       --scaffold <SCAFFOLD>
+-          Scaffold template around the body (.arc/templates/<name>.md or a built-in: sol-low, sol-high, reviewer, discussion, feedback). The body takes the place of the template's `{{body}}` line, or follows a template without one; a heading the body opens with stays the artifact's first line
++          Scaffold template around the body (.arc/templates/<name>.md or a built-in: sol-low, sol-high, reviewer, bounded, discussion, feedback). The body takes the place of the template's `{{body}}` line, or follows a template without one; a heading the body opens with stays the artifact's first line
+ 
+       --session <SESSION>
+           Native acting session; see `arc guide identity-options`
+@@ -14439,10 +14758,10 @@
+           [env: ARC_HARNESS]
+ 
+       --title <TITLE>
+-          Title for the `# <title>` heading; a body opening on prose is otherwise headed from the topic slug
++          Title for the `# <title>` heading; refuses if the body already opens with an H1 (`# `); a body opening on prose is otherwise headed from the topic slug
+ 
+       --scaffold <SCAFFOLD>
+-          Scaffold template around the body (.arc/templates/<name>.md or a built-in: sol-low, sol-high, reviewer, discussion, feedback). The body takes the place of the template's `{{body}}` line, or follows a template without one; a heading the body opens with stays the artifact's first line
++          Scaffold template around the body (.arc/templates/<name>.md or a built-in: sol-low, sol-high, reviewer, bounded, discussion, feedback). The body takes the place of the template's `{{body}}` line, or follows a template without one; a heading the body opens with stays the artifact's first line
+ 
+       --session <SESSION>
+           Native acting session; see `arc guide identity-options`
+@@ -14524,10 +14843,10 @@
+           [env: ARC_HARNESS]
+ 
+       --title <TITLE>
+-          Title for the `# <title>` heading; a body opening on prose is otherwise headed from the topic slug
++          Title for the `# <title>` heading; refuses if the body already opens with an H1 (`# `); a body opening on prose is otherwise headed from the topic slug
+ 
+       --scaffold <SCAFFOLD>
+-          Scaffold template around the body (.arc/templates/<name>.md or a built-in: sol-low, sol-high, reviewer, discussion, feedback). The body takes the place of the template's `{{body}}` line, or follows a template without one; a heading the body opens with stays the artifact's first line
++          Scaffold template around the body (.arc/templates/<name>.md or a built-in: sol-low, sol-high, reviewer, bounded, discussion, feedback). The body takes the place of the template's `{{body}}` line, or follows a template without one; a heading the body opens with stays the artifact's first line
+ 
+       --session <SESSION>
+           Native acting session; see `arc guide identity-options`
+@@ -14609,10 +14928,10 @@
+           [env: ARC_HARNESS]
+ 
+       --title <TITLE>
+-          Title for the `# <title>` heading; a body opening on prose is otherwise headed from the topic slug
++          Title for the `# <title>` heading; refuses if the body already opens with an H1 (`# `); a body opening on prose is otherwise headed from the topic slug
+ 
+       --scaffold <SCAFFOLD>
+-          Scaffold template around the body (.arc/templates/<name>.md or a built-in: sol-low, sol-high, reviewer, discussion, feedback). The body takes the place of the template's `{{body}}` line, or follows a template without one; a heading the body opens with stays the artifact's first line
++          Scaffold template around the body (.arc/templates/<name>.md or a built-in: sol-low, sol-high, reviewer, bounded, discussion, feedback). The body takes the place of the template's `{{body}}` line, or follows a template without one; a heading the body opens with stays the artifact's first line
+ 
+       --session <SESSION>
+           Native acting session; see `arc guide identity-options`
+@@ -14694,10 +15013,10 @@
+           [env: ARC_HARNESS]
+ 
+       --title <TITLE>
+-          Title for the `# <title>` heading; a body opening on prose is otherwise headed from the topic slug
++          Title for the `# <title>` heading; refuses if the body already opens with an H1 (`# `); a body opening on prose is otherwise headed from the topic slug
+ 
+       --scaffold <SCAFFOLD>
+-          Scaffold template around the body (.arc/templates/<name>.md or a built-in: sol-low, sol-high, reviewer, discussion, feedback). The body takes the place of the template's `{{body}}` line, or follows a template without one; a heading the body opens with stays the artifact's first line
++          Scaffold template around the body (.arc/templates/<name>.md or a built-in: sol-low, sol-high, reviewer, bounded, discussion, feedback). The body takes the place of the template's `{{body}}` line, or follows a template without one; a heading the body opens with stays the artifact's first line
+ 
+       --session <SESSION>
+           Native acting session; see `arc guide identity-options`
+@@ -14779,10 +15098,10 @@
+           [env: ARC_HARNESS]
+ 
+       --title <TITLE>
+-          Title for the `# <title>` heading; a body opening on prose is otherwise headed from the topic slug
++          Title for the `# <title>` heading; refuses if the body already opens with an H1 (`# `); a body opening on prose is otherwise headed from the topic slug
+ 
+       --scaffold <SCAFFOLD>
+-          Scaffold template around the body (.arc/templates/<name>.md or a built-in: sol-low, sol-high, reviewer, discussion, feedback). The body takes the place of the template's `{{body}}` line, or follows a template without one; a heading the body opens with stays the artifact's first line
++          Scaffold template around the body (.arc/templates/<name>.md or a built-in: sol-low, sol-high, reviewer, bounded, discussion, feedback). The body takes the place of the template's `{{body}}` line, or follows a template without one; a heading the body opens with stays the artifact's first line
+ 
+       --session <SESSION>
+           Native acting session; see `arc guide identity-options`
+@@ -15746,7 +16065,7 @@
+           Target the operator journal at <ai-home>/arc/journals/global, from any directory. All journal kinds share this scope. With promote, the source is a project memory and the destination is global
+ 
+       --show <NAME>
+-          Print this scaffold's body instead of listing the names
++          Print this scaffold's declared requirements (if any) and body instead of listing the names
+ 
+       --harness <HARNESS>
+           Acting harness; see `arc guide identity-options`
+@@ -15791,7 +16110,7 @@
+           Print help (see a summary with '-h')
+ 
+ ===== arc journal questions --help =====
+-Every open question, across the journal. arc records what agents cannot settle alone; it does not ask. This is the view an agent reads to raise the question through its own harness prompt — file, id, placement, the options to offer, and which branches were already argued — and `answer` is where the reply comes back. `--json` carries the same, for building the prompt without parsing text. Indented code and unrecorded fenced question and answer examples are prose; recorded entry, question, and answer markers terminate an open fence, and a heading repeating an entry ID already met is a quotation. Records no events; ledger reads do not require a parseable append policy. Recorded models that are missing, placeholders or session ids print as model not recorded, qualified by the harness when it is established. JSON production identities retain raw models with model_recorded: false when missing, placeholders or session ids; valid models omit the flag
++Every open question, across the journal, or one handle-grouped ballot. arc records what agents cannot settle alone; it does not ask. This is the view an agent reads to raise the question through its own harness prompt — file, id, placement, the options to offer, which branches were already argued, and any same-journal active progress items or open gated milestone waves waiting on it (`waited on by:` in text; optional `waited_by` with `series_items` and `milestone_waves` in `arc-journal-questions/4` JSON, omitted when empty) — and `answer` is where the reply comes back. With `--handle <opaque>`, groups every question delivered under that handle within this journal into immutable numbered slots (`1..N`) ordered by first delivery, including settled slots so numbers never shift (`M of N answered`; optional `handle`, `slot`, `status`, `answer`, and `suggestion_summary` in JSON). Without `--handle`, prints no slot numbers. `--json` carries the same, for building the prompt without parsing text. `--html` renders static, script-free embeddable HTML (`--out FILE`, `--fragment` without the document wrapper); private text refuses fail-closed by default unless `--strip-private` replaces stretches with placeholders or `--keep-private` keeps them for local operator display. Indented code and unrecorded fenced question and answer examples are prose; recorded entry, question, and answer markers terminate an open fence, and a heading repeating an entry ID already met is a quotation. Records no events; ledger reads do not require a parseable append policy. Recorded models that are missing, placeholders or session ids print as model not recorded, qualified by the harness when it is established. JSON production identities retain raw models with model_recorded: false when missing, placeholders or session ids; valid models omit the flag
+ 
+ Usage: arc journal questions [OPTIONS]
+ 
+@@ -15802,24 +16121,36 @@
+       --global
+           Target the operator journal at <ai-home>/arc/journals/global, from any directory. All journal kinds share this scope. With promote, the source is a project memory and the destination is global
+ 
+-      --json
+-          Emit structured JSON instead of text
++      --handle <OPAQUE>
++          Group questions delivered under this handle into a numbered ballot (`1..N`) in first-delivery order (including settled slots)
+ 
+       --harness <HARNESS>
+           Acting harness; see `arc guide identity-options`
+           
+           [env: ARC_HARNESS]
+ 
++      --json
++          Emit structured JSON instead of text
++
++      --html
++          Render the ballot or open question queue as static embeddable HTML
++
+       --session <SESSION>
+           Native acting session; see `arc guide identity-options`
+           
+           [env: ARC_SESSION]
+ 
++      --out <FILE>
++          Write HTML output to this file instead of stdout (requires `--html`)
++
+       --session-link <SESSION_LINK>
+           Private acting-session link; see `arc guide identity-options`
+           
+           [env: ARC_SESSION_LINK]
+ 
++      --fragment
++          Emit only `<style>...</style>` and `<div class="arc-ballot">...</div>` without `<!DOCTYPE html>`, `<html>`, `<head>`, or `<body>` (requires `--html`)
++
+       --model <MODEL>
+           Declared model and effort; see `arc guide identity-options`
+ 
+@@ -15828,6 +16159,12 @@
+           
+           [env: ARC_ON_BEHALF_OF]
+ 
++      --strip-private
++          Replace detected private stretches with kind placeholders instead of refusing (requires `--html`)
++
++      --keep-private
++          Render private text verbatim (HTML-escaped) for local operator display, reporting kept stretch count on stderr when non-zero (requires `--html`)
++
+       --role <ROLE>
+           Execution boundary; see `arc guide identity-options`
+           
+@@ -15845,13 +16182,13 @@
+           Print help (see a summary with '-h')
+ 
+ ===== arc journal answer --help =====
+-Settle an open question by choosing one of its options. Each answer append carries its own block digest and precise timestamp, so answers to a reopened question remain distinct during revision exchange. Branches that lost stay in the file: a branch argued and not taken is the only record that the alternative was explored rather than never considered. Use `arc journal answer <file> --question <id> --option <chosen> --body-file -`
++Settle one open question, or answer a handle-grouped ballot in batch. Each answer append carries its own block digest and precise timestamp, so answers to a reopened question remain distinct during revision exchange. Branches that lost stay in the file: a branch argued and not taken is the only record that the alternative was explored rather than never considered. After recording an answer, prints one line per active standing progress item and open gated milestone wave in the same journal whose wait named the question (`no longer waits on <id>`) with its derived post-answer readiness (`ready` or remaining blockers), ignoring retired series, closed milestones, and non-standing or integrated items. Single mode: `arc journal answer <file> --question <id> --option <chosen> --body-file -` (or `--other "<answer>"`). Batch mode: `arc journal answer --handle <opaque> --batch <file|-> [--body-file <file>]`, reading lines `<slot><letter>`, `<slot>=<option>`, or `<slot> other <text>` (blank lines and `#` comments ignored). Batch answering is validated as a whole, applied in slot order, safe to re-run: invalid, conflicting, or ambiguous single-letter lines refuse with zero writes, while exact-same already-settled slots report `already settled` and skip. Pass global `--on-behalf-of <subject>` when a lead records an operator's reply
+ 
+-Usage: arc journal answer [OPTIONS] --question <QUESTION> --body-file <BODY_FILE> <FILENAME>
++Usage: arc journal answer [OPTIONS] [FILENAME]
+ 
+ Arguments:
+-  <FILENAME>
+-          Artifact filename inside the journal dir (a name, not a path)
++  [FILENAME]
++          Artifact filename inside the journal dir (a name, not a path; required in single mode, omitted with `--handle` and `--batch`)
+ 
+ Options:
+       --actor <ACTOR>
+@@ -15861,7 +16198,7 @@
+           Target the operator journal at <ai-home>/arc/journals/global, from any directory. All journal kinds share this scope. With promote, the source is a project memory and the destination is global
+ 
+       --question <QUESTION>
+-          The question being settled
++          The question being settled (required in single mode)
+ 
+       --harness <HARNESS>
+           Acting harness; see `arc guide identity-options`
+@@ -15880,16 +16217,22 @@
+           [env: ARC_SESSION]
+ 
+       --body-file <BODY_FILE>
+-          Body source: a file path, or '-' for stdin (why, written verbatim below a tool-computed `### Answer` heading) Target availability is checked before reading and again under the transition lock
++          Body source: a file path, or '-' for stdin (why, written verbatim below a tool-computed `### Answer` heading). Required in single mode; optional shared rationale in `--batch` mode (empty when omitted; cannot be `-` when `--batch -` reads stdin)
+ 
+       --session-link <SESSION_LINK>
+           Private acting-session link; see `arc guide identity-options`
+           
+           [env: ARC_SESSION_LINK]
+ 
++      --handle <OPAQUE>
++          Delivery handle grouping the ballot slots to answer in `--batch` mode
++
+       --model <MODEL>
+           Declared model and effort; see `arc guide identity-options`
+ 
++      --batch <FILE>
++          Batch reply file, or '-' for stdin (`<slot><letter>`, `<slot>=<option>`, or `<slot> other <text>` per line; requires `--handle`)
++
+       --on-behalf-of <ON_BEHALF_OF>
+           Represented subject; an empty declared model or effort refuses; see `arc guide identity-options`
+           
+@@ -15976,7 +16319,7 @@
+           Print help (see a summary with '-h')
+ 
+ ===== arc journal delivered --help =====
+-Record that a caller delivered an open question to somebody. arc keeps the fact; it sends nothing, holds no messaging credentials, and infers no delivery from prose. Without it a question queue cannot separate prompting work still to do from an answer merely pending, so every question view reports `delivery: unknown|unasked|delivered|answered`. Deliveries accumulate — asking twice records twice and erases nothing — and a question waiting on one named delegate accepts only that delegate. Use `arc journal delivered <file> --question <id> --to person|anyone|delegate:<name> [--handle <opaque>]`
++Record that a caller delivered an open question to somebody. arc keeps the fact; it sends nothing, holds no messaging credentials, and infers no delivery from prose. Without it a question queue cannot separate prompting work still to do from an answer merely pending, so every question view reports `delivery: unknown|unasked|delivered|answered`. Deliveries accumulate — asking twice records twice and erases nothing — and a question waiting on one named delegate accepts only that delegate. Questions sharing a `--handle` form a numbered ballot in first-delivery order within one journal. Use `arc journal delivered <file> --question <id> --to person|anyone|delegate:<name> [--handle <opaque>]`
+ 
+ Usage: arc journal delivered [OPTIONS] --question <QUESTION> --to <RECIPIENT> <FILENAME>
+ 
+@@ -17018,13 +17361,13 @@
+           Print help (see a summary with '-h')
+ 
+ ===== arc journal consume --help =====
+-Mark an artifact consumed so it leaves the `open` queue
++Mark one or more artifacts consumed so they leave the `open` queue. Consuming more than one artifact requires `--kind` so mixed-kind selections are refused before any event is written. `--dry-run` validates the selection and previews exact filenames, kinds, and outcome without writing
+ 
+-Usage: arc journal consume [OPTIONS] <FILENAME>
++Usage: arc journal consume [OPTIONS] <FILENAMES>...
+ 
+ Arguments:
+-  <FILENAME>
+-          Artifact filename inside the journal dir (a name, not a path)
++  <FILENAMES>...
++          Artifact filenames inside the journal dir (names, not paths)
+ 
+ Options:
+       --actor <ACTOR>
+@@ -17033,47 +17376,53 @@
+       --global
+           Target the operator journal at <ai-home>/arc/journals/global, from any directory. All journal kinds share this scope. With promote, the source is a project memory and the destination is global
+ 
+-      --outcome <OUTCOME>
+-          How it was discharged
+-          
+-          [default: done]
+-          [possible values: done, superseded, discarded]
++      --kind <KIND>
++          Require every selected artifact to be this kind (required when consuming more than one artifact)
+ 
+       --harness <HARNESS>
+           Acting harness; see `arc guide identity-options`
+           
+           [env: ARC_HARNESS]
+ 
++      --outcome <OUTCOME>
++          How it was discharged
++          
++          [default: done]
++          [possible values: done, superseded, discarded]
++
+       --note <NOTE>
+           Optional context appended to the journal line
+ 
+-      --decision <DECISION>
+-          Decision artifact that records the verdict (valid with --outcome done)
+-
+       --session <SESSION>
+           Native acting session; see `arc guide identity-options`
+           
+           [env: ARC_SESSION]
+ 
+-      --drop-questions
+-          Consume anyway, leaving an unanswered question undecided. Say in `--note` where the question went, or it goes nowhere
++      --decision <DECISION>
++          Decision artifact that records the verdict (valid with --outcome done)
+ 
+       --session-link <SESSION_LINK>
+           Private acting-session link; see `arc guide identity-options`
+           
+           [env: ARC_SESSION_LINK]
+ 
+-      --acknowledge-claim <ACKNOWLEDGE_CLAIM>
+-          Acknowledge one open claim on the artifact by ID (repeatable). Consumption ends the work somebody else is doing, so it names every claim it ends rather than discovering them afterwards
++      --drop-questions
++          Consume anyway, leaving an unanswered question undecided. Say in `--note` where the question went, or it goes nowhere
+ 
+       --model <MODEL>
+           Declared model and effort; see `arc guide identity-options`
+ 
++      --acknowledge-claim <ACKNOWLEDGE_CLAIM>
++          Acknowledge one open claim on the artifact by ID (repeatable). Consumption ends the work somebody else is doing, so it names every claim it ends rather than discovering them afterwards
++
+       --on-behalf-of <ON_BEHALF_OF>
+           Represented subject; an empty declared model or effort refuses; see `arc guide identity-options`
+           
+           [env: ARC_ON_BEHALF_OF]
+ 
++      --dry-run
++          Validate the selection and preview what would be consumed without writing
++
+       --role <ROLE>
+           Execution boundary; see `arc guide identity-options`
+           
+@@ -18193,6 +18542,9 @@
+       --model <MODEL>
+           Declared model and effort; see `arc guide identity-options`
+ 
++      --after-question <DISCUSSION:QUESTION>
++          Open this gated wave only after `<discussion>:<question>` in this journal is answered
++
+       --on-behalf-of <ON_BEHALF_OF>
+           Represented subject; an empty declared model or effort refuses; see `arc guide identity-options`
+           
