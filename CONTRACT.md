@@ -94,7 +94,8 @@ A snapshot after a rewrite that invalidates approval records a fresh
 patchset even when the mapped head already equals the branch; it grants no
 approval. An implicit verdict refuses while the approved and mapped heads
 differ; an explicit historical patchset verdict can be recorded and stays
-stale. C39 also permits complete role-addition approval carry. C51 projects the review head. Recording the new snapshot is external.
+stale. C39 also permits complete role-addition approval carry. C51
+projects the review head. Recording the new snapshot is external.
 Recording a patchset while another actor holds a live claim on the change
 requires declared contributors or `--solo`; that is a condition on
 recording a patchset, not on authorizing one, and the model's ledger holds
@@ -116,7 +117,8 @@ declaration requirement; C38 states the complete acquisition rule.
 ### C2. The observed head
 
 **Rule.** An integration is refused unless the branch head observed when
-the question is asked equals the latest patchset's current review head (C51). An unrelated commit
+the question is asked equals the latest patchset's current head (C51).
+An unrelated commit
 invalidates what was decided about the old head. A change whose branch is
 gone has no head, and is refused on that ground rather than compared with
 anything.
@@ -296,8 +298,15 @@ governs, binds to the latest patchset, and the head has not moved (C2). A
 provisional approval gates exactly like any other. An approval bound to an
 earlier patchset is stale unless C48 establishes identical replay.
 
-**Status.** Unsettled on a new patchset at an unchanged head, which the
-guide and `--help` neither describe nor rule out.
+**Status.** Unsettled for two independent first verdicts without recorded
+relations. The guide describes two replacements of one predecessor. It
+does not specify how to interpret two roots. The model keeps both as tips.
+An alternative imposes a sequence on relationless judgments. The input
+represents a first verdict as a judgment replacing the empty set.
+
+Unsettled on a new patchset at an unchanged head. Snapshot help explicitly
+describes a new subject at unchanged content. The general approval
+question admits two readings.
 
 - (i) The approval binds to the patchset, so it is stale on the new one
   (`README.md`: `arc integrate` "merges only the patchset a verdict
@@ -384,7 +393,8 @@ refused `arc integrate --debt` keeps the debt it declared").
 
 **Rule.** For a given patchset, only debts declared for that exact patchset
 are considered. A debt declared for any other patchset is ignored, however
-recent. If at least one debt is bound to the patchset with waiver authority, the waiver is available subject to C8.
+recent. If at least one debt is bound to the patchset with waiver
+authority, the waiver is available subject to C8.
 
 **Status.** Settled for whether a waiver applies. Unsettled for which debt
 the recorded basis names when several are bound to the one patchset:
@@ -965,9 +975,9 @@ change-integration`).
 **Rule.** Debt names nothing-read, merge-resolution-unread, repair-unread,
 replayed-unread, contributor-only, ineligible-review, independent-review or
 findings-deferred. Only the guarded closure in C46 derives findings-deferred.
-A declared kind wins over an ordinary derivation; replayed-unread is derived
-only by composed landing and cannot be declared or imported as a declaration
-(C41). Assessed clearance may derive ineligible-review from a findings approval
+A declared kind wins over an ordinary derivation. Replayed-unread is derived
+only by explicit landing debt for approved replay onto a different parent.
+It cannot be declared or imported as a declaration (C41). Assessed clearance may derive ineligible-review from a findings approval
 (C40). Otherwise a declaration names an ineligible read and routing's reasons.
 
 The ordinary derivation is nothing-read with no verdict on any patchset;
@@ -1237,7 +1247,7 @@ is then decided under C1 to C23 like any other, and commonly still owes the
 local review.
 
 Acceptance requires the delivered branch head to equal the latest
-patchset's head or its recorded signature-only successor. A worker that
+patchset's head or its admitted signature-only successor. A worker that
 rebases records a patchset before export, declaring the implementing
 contributors; rebasing alone supplies no implementation credit. This is
 preparation's head binding, not an approval.
@@ -2368,6 +2378,9 @@ simultaneously is unspecified.
 **Source.** Guide replicas, rewrites-evidence, rewrites-operations,
 change-bundles, rules-evidence and change-integration. Help for history
 resolve, history withdraw, history rewrite, import and verify.
+
+A broken current review anchor is a review refusal subject to C11 and
+C23. A historical broken anchor only prevents relying on the affected read.
 
 **Realized by.** `rewriteGraph`, `resolveRevision`, `referenceProof`,
 `reviewHead` and `evaluateDeclared`. Observations supply full unique
