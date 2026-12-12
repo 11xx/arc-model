@@ -1,0 +1,69 @@
+arc-model differential: comparison revision c4ee5de58618bfcecb25728a15b2ae82d33d64c6
+channel decision, seed 20260907, 61 named + 0 generated + 0 check-time cases, arc = <pinned-arc>
+
+[0] approved agreed
+[1] contributor-reviewer agreed
+[2] assumed-reviewer agreed
+[3] assumed-reviewer-open agreed
+[4] self-approval-open agreed
+[5] changes-requested agreed
+[6] comment-only agreed
+[7] unreviewed agreed
+[8] waived agreed
+[9] waiver-expired agreed
+[10] waived-contributor agreed
+[11] stale-approval agreed
+[12] finding-open agreed
+[13] finding-resolved agreed
+[14] head-moved agreed
+[15] gate-omitted agreed
+[16] gate-failed agreed
+[17] gate-other-tree agreed
+[18] gate-declaration-changed adjudicated encoding: expected {gates-not-green}, arc {gates-not-green, merged-tree-unevaluated} — a declaration or policy committed on the target moves the target too (C12), which the scenario does not state; arc answers as the model does with the target moved as well
+[19] gate-other-environment agreed
+[20] gate-environment-unrecorded agreed
+[21] gate-probe-failed agreed
+[22] external-approved-open agreed
+[23] external-approved-danger agreed
+[24] external-beside-local agreed
+[25] external-changes-requested agreed
+[26] external-over-waiver agreed
+[27] external-rejected agreed
+[28] external-approved-danger-self-permitted agreed
+[29] external-beside-local-danger-self-permitted agreed
+[30] external-approved-danger-undeclared agreed
+[31] external-approved-danger-undeclared-self-forbidden agreed
+[32] external-approved-beside-debt agreed
+[33] extra-contributor agreed
+[34] gate-dirty agreed
+[35] gate-dirty-waived agreed
+[36] gate-dirty-waived-elsewhere agreed
+[37] target-behind agreed
+[38] target-behind-evaluated adjudicated encoding: expected {ready}, arc {gates-not-green} — C15/C42: the scenario supplies a probe identity, but the observing command has no clean checkout of the evaluated content; omitting only that observation gives arc's exact answer
+[39] target-conflicting agreed
+[40] ff-only-contained agreed
+[41] ff-only-behind agreed
+[42] ff-only-behind-evaluated adjudicated encoding: expected {needs-rebase}, arc {gates-not-green, needs-rebase} — C15/C42: the scenario supplies a probe identity, but the observing command has no clean checkout of the evaluated content; omitting only that observation gives arc's exact answer
+[43] ff-only-conflicting agreed
+[44] probe-discharged agreed
+[45] probe-baseline-passed agreed
+[46] probe-final-missing agreed
+[47] probe-final-failed agreed
+[48] probe-undischargeable agreed
+[49] branch-missing agreed
+[50] conflicting-gates agreed
+[51] gate-older-pass-same-tree agreed
+[52] gate-older-pass-newer-other-environment agreed
+[53] gate-older-pass-newer-unrecorded-environment agreed
+[54] waivers-per-patchset agreed
+[55] iterating-unreviewed agreed
+[56] iterating-gate-failed agreed
+[57] iterating-refusing-verdict agreed
+[58] implementer-model-trailer agreed
+[59] implementer-model-ledger agreed
+[60] implementer-model-ledger-other-effort agreed
+
+channel decision: 61 cases: 58 agreed, 3 adjudicated, 0 skipped, 0 disagreed, 0 failed to replay
+  adjudicated 2: C15/C42: the scenario supplies a probe identity, but the observing command has no clean checkout of the evaluated content; omitting only that observation gives arc's exact answer
+  adjudicated 1: a declaration or policy committed on the target moves the target too (C12), which the scenario does not state; arc answers as the model does with the target moved as well
+a quiet run is supporting evidence, not proof of equivalence

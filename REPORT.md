@@ -3370,3 +3370,105 @@ histories only. No generated or candidate differential rows are claimed.
 The two Cabal suites passed 677 model and 102 candidate checks with the
 pinned GHC. The scope executable projection and the sandbox observations
 agree by name and value for every retained row.
+
+## Re-pin at 480b2a85
+
+The [public capture and reproduction](evidence/repin/480b2a85/CAPTURE.md)
+bind the guide and help to a clean build and executable digest. The
+[guide differences](evidence/repin/480b2a85/guide.txt.from-c4ee5de5.diff)
+and [help differences](evidence/repin/480b2a85/help.txt.from-c4ee5de5.diff)
+use c4ee5de5 as their baseline. The comparison asks what evidence gives an
+open change permission to integrate. It does not assess deployment or
+series completion.
+
+### Contract classification
+
+| Public surface | Permission and boundary |
+| --- | --- |
+| [Debt obligations](evidence/repin/480b2a85/topics/debt-obligations.txt), debt-review, review, integrate and debt (C5–C8, C24, C28) | A current eligible change request vetoes ordinary debt even in a contest. Competing approvals can use debt, with the waiver alone in the basis. Supersession consumes all named tips. Corroboration supplies no competing authority. A debt-input admission preserves an obligation without a waiver. |
+| [Repair](evidence/repin/480b2a85/topics/repair.txt), guard-decision, rules-runs and settlement (C8, C46) | Intent, triage routing, operator corrections and their withdrawal or supersession cannot release a blocker, waive review or discharge debt. The model omits these records from permission inputs. A superseded eligible request still counts toward the routing and review thresholds. |
+| [Rewrites](evidence/repin/480b2a85/topics/rewrites-evidence.txt), replicas, change-bundles, history and rules-evidence (C39, C51) | Each assertion and withdrawal needs its own local recording or bound rewrite admission. A held event cannot transfer permission. Current resolution and carry use the active graph. A reference supported only by withdrawn proof is set aside on import too. Absent or unrelated proof cannot justify a rewritten reference. |
+| [Landing](evidence/repin/480b2a85/topics/change-landing.txt), land, rebase and repair (C9, C21, C41, C48) | G1 is settled. Identical replay needs a nonempty edit and an eligible non-provisional local approval. Explicit landing debt on approved replay onto a new parent selects replayed-unread even for identical edits. A recorded member-head refusal still blocks. No dry run, preview, gate comparison or diagnostic produces an approval. |
+| Repair and review-rounds (C9, C46, C48) | G2 is settled for single changes. The latest eligible external refusal on the original head blocks reliance on that read. Separate debt on a distinct final head may authorize. A final-head refusal blocks even debt. G3 is settled for the four declared threshold sources. A positive override without one affects routing only. |
+| Delivery, accept and replicas (C26, C39) | Preparation requires the delivered head or its admitted signature-only successor. A role addition can carry approval without satisfying this narrower preparation rule. Delivery and provisional authority transfer remain external. |
+| Debt recovery, debt-list, audit, resolve and schemas (C4, C10, C22, C27, C50) | Independent coverage remains separate from permission to approve. An author can raise problems without supplying independent discharge. Post-shipment disposition and importance do not revise the shipping basis. Filtered lists, audit packets, batch input and schema changes supply no new authority. |
+
+The C5, C8 and C51 clauses determine the witnesses. Four checks against
+the baseline model exposed two distinct errors and a contract change.
+The standalone authorization query returned a waiver beside a contested
+request while the complete decision refused. Corroboration became a second
+tip. The blanket contest blocker rejected the approval-only fork with debt
+and prevented its waiver basis. The corresponding checks exercise both
+authorization and its callers. The ordinary suite's iteration, gate,
+coverage, assessment and mutant controls remain in force.
+
+### Independent first verdicts
+
+The [permission comparison](evidence/repin/480b2a85/permission-results.json)
+preserves two **unsettled C5 disagreements** in 28 rows. Two trusted stores
+each recorded a first verdict on the same snapshot. The receiver admitted
+both, with neither verdict naming an observed predecessor. With two approvals
+(`roots-approved`) or a request followed by an approval
+(`roots-request-first`), the model refused with 3. Arc returned 0 and
+selected a verdict without debt. With the approval recorded first and a
+request second, both refused. Only the exit status agrees on that last
+case. These observations do not establish how Arc orders events.
+
+The guide specifies two replacements of the same earlier verdict. It
+leaves open whether independent first judgments are competing tips or
+can be read as a sequence. The model retains both. A receiver can therefore
+observe a request and still get permission from Arc in a history where the
+approving store never observed that request. The classification is limited
+to relationless first verdicts. It does not apply to a documented fork.
+
+All 25 remaining rows agree. Two sibling stores explicitly superseded the
+same verdict. A competing request refused planning and execution with debt.
+Execution retained one declaration and left the target untouched. Reuse
+added no event. A local approval naming both tips restored verdict authority.
+Two competing approvals needed a waiver and consumed that waiver alone.
+A comment-only judgment refused debt in this fixture. A recorded guard
+decision left the request in force and its token failed after supersession.
+
+The same role-append map moved the review anchor locally and with a rewrite
+receipt. Legacy import and later re-delivery left it unmoved. A held
+withdrawal left an admitted assertion active. An admitted withdrawal
+cancelled it, left the branch in place and invalidated the old approval at
+that branch until reassertion. A role append preserved a waiver and a
+different trailer edit broke it. The [scope controls](evidence/repin/480b2a85/scope-results.json)
+also agree in all 47 rows, including exact replay and the original-head
+external refusal on repair.
+
+### Named histories and limits
+
+The same pinned executable served both the baseline and re-pinned model.
+All named transcripts agree byte for byte after removing the model pin
+line and normalizing the executable path. No skipped, failed or unclassified
+rows occur in these three channels.
+
+| Channel | Before and after | Agreement | Classified |
+| --- | ---: | ---: | ---: |
+| [Decision](evidence/repin/480b2a85/results-decision.txt) | 61 | 58 | 3 |
+| [Execution](evidence/repin/480b2a85/results-execution.txt) | 67 | 62 | 5 |
+| [Coverage](evidence/repin/480b2a85/results-coverage.txt) | 102 | 100 | 2 |
+
+Four encoding differences arise because committing a gate declaration or
+policy moves the target (C12). Four more supply probe identity without a
+clean observing checkout at the evaluated content (C15, C42). One coverage
+fixture supplies a verdict the declared-actor rule prevents recording (C18).
+The other retains the unsettled external-beside-local basis reading (C9).
+The two offline suites passed 677 model and 102 candidate checks before
+the change, 746 and 102 after it. The differential uses named cases only.
+No generated, check-time or candidate differential rows are claimed.
+
+The model consumes normalized verdict relations, eligible origin facts,
+full revision identities, per-event rewrite permissions and receiver carry
+judgments. It neither authenticates those facts nor executes Git or import
+transactions. Directed proof, convergence, mixed withdrawn paths, drops,
+cycles, contradictory successors and missing withdrawal targets have pure
+controls. No legacy falsification or receipt bytes were synthesized. The
+model does not derive commit-bound gate or budget-raise transport, historical
+extent matching, landing debt publication or multi-step replay from Git.
+Source and destination controls for a single replay step are pure. Further
+open readings include comment-only forks, external approval beside a contest,
+same-head patchset identity, equal-successor classification conflicts and
+whether historical proof requires simultaneous activity of every link.

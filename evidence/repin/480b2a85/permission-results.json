@@ -1,0 +1,172 @@
+[
+  {
+    "case": "roots-approved",
+    "model": 3,
+    "arc": 0,
+    "agree": false,
+    "classification": "C5: independent first verdicts"
+  },
+  {
+    "case": "roots-request",
+    "model": 3,
+    "arc": 3,
+    "agree": true
+  },
+  {
+    "case": "roots-request-first",
+    "model": 3,
+    "arc": 0,
+    "agree": false,
+    "classification": "C5: independent first verdicts"
+  },
+  {
+    "case": "approved-fork",
+    "model": 3,
+    "arc": 3,
+    "agree": true
+  },
+  {
+    "case": "approved-plan",
+    "model": 0,
+    "arc": 0,
+    "agree": true
+  },
+  {
+    "case": "approved-debt",
+    "model": 0,
+    "arc": 0,
+    "agree": true
+  },
+  {
+    "case": "request-fork",
+    "model": 3,
+    "arc": 3,
+    "agree": true
+  },
+  {
+    "case": "request-plan",
+    "model": 3,
+    "arc": 3,
+    "agree": true
+  },
+  {
+    "case": "request-execute",
+    "model": 3,
+    "arc": 3,
+    "agree": true
+  },
+  {
+    "case": "request-debt",
+    "model": 3,
+    "arc": 3,
+    "agree": true
+  },
+  {
+    "case": "request-superseded",
+    "model": 0,
+    "arc": 0,
+    "agree": true
+  },
+  {
+    "case": "comment-debt",
+    "model": 3,
+    "arc": 3,
+    "agree": true
+  },
+  {
+    "case": "guard-decision",
+    "model": 3,
+    "arc": 3,
+    "agree": true
+  },
+  {
+    "case": "guard-superseded",
+    "model": 0,
+    "arc": 0,
+    "agree": true
+  },
+  {
+    "case": "local-resolve",
+    "model": 0,
+    "arc": 0,
+    "agree": true
+  },
+  {
+    "case": "local-approval",
+    "model": 0,
+    "arc": 0,
+    "agree": true
+  },
+  {
+    "case": "legacy-resolve",
+    "model": 2,
+    "arc": 2,
+    "agree": true
+  },
+  {
+    "case": "legacy-reimport",
+    "model": 2,
+    "arc": 2,
+    "agree": true
+  },
+  {
+    "case": "admitted-resolve",
+    "model": 0,
+    "arc": 0,
+    "agree": true
+  },
+  {
+    "case": "admitted-approval",
+    "model": 0,
+    "arc": 0,
+    "agree": true
+  },
+  {
+    "case": "withdrawn-resolve",
+    "model": 2,
+    "arc": 2,
+    "agree": true
+  },
+  {
+    "case": "withdrawn-approval",
+    "model": 3,
+    "arc": 3,
+    "agree": true
+  },
+  {
+    "case": "held-withdrawal",
+    "model": 0,
+    "arc": 0,
+    "agree": true
+  },
+  {
+    "case": "imported-withdrawal",
+    "model": 2,
+    "arc": 2,
+    "agree": true
+  },
+  {
+    "case": "restored-resolve",
+    "model": 0,
+    "arc": 0,
+    "agree": true
+  },
+  {
+    "case": "restored-approval",
+    "model": 0,
+    "arc": 0,
+    "agree": true
+  },
+  {
+    "case": "role-waiver",
+    "model": 0,
+    "arc": 0,
+    "agree": true
+  },
+  {
+    "case": "stale-waiver",
+    "model": 3,
+    "arc": 3,
+    "agree": true
+  }
+]
