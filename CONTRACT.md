@@ -38,7 +38,7 @@ here reads it as a patchset like any other. Git effects, durability,
 locking, forks, queues, and the other items `REPORT.md` lists under "Known
 unsupported semantics" are outside the contract too.
 
-C31 to C45 also state documented authorization requirements whose clocks,
+C31 to C50 also state documented authorization requirements whose clocks,
 host administration, kernel confinement, retained Git objects, commit bytes
 or richer review records the pure model cannot observe. Each clause
 distinguishes its modeled decision from its unrealized protocol or external
@@ -55,9 +55,9 @@ C1, C5 and C6 state it.
 
 Replicas bring three rules of their own: which imported reviews count
 (C24), what a replica without authority may prepare (C25), and how the
-authority accepts a delivered change (C26). The contract states them; the
-model does not realize them yet, and `REPORT.md` says why under "Deferred
-out of this package".
+authority accepts a delivered change (C26). C46 uses C24's review origin
+and admission observations. Replica transport, provisional preparation
+and delivery remain outside the model.
 
 ## Clauses
 
@@ -78,9 +78,10 @@ carrying every contributor the earlier patchset carries at its recorded
 coordinate, model included, and naming exactly the tip that replay wrote.
 Where no matching patchset exists, completed bound-run attribution may be
 established at the original head before replay (C38). The replaying session
-is not the replayed patchset's implementer. A replay
-that falls back to `git rebase`, or stops for a person to resolve, records
-ordinary work, whose author follows C38; `--contributors` and `--solo` decide any
+is not the replayed patchset's implementer. A successful fallback
+within the invocation preserves attribution only under C48. A stopped
+replay or separate continuation is ordinary work under C38.
+`--contributors` and `--solo` decide any
 replayed patchset's contributor set, a member the replay carries over
 keeping its recorded coordinate and one it does not carry credited as
 declared.
@@ -290,7 +291,7 @@ contested: no verdict is authoritative, and the change is refused as
 contested rather than as unreviewed. An approval authorizes only when it
 governs, binds to the latest patchset, and the head has not moved (C2). A
 provisional approval gates exactly like any other. An approval bound to an
-earlier patchset is stale.
+earlier patchset is stale unless C48 establishes identical replay.
 
 **Status.** Unsettled on a new patchset at an unchanged head, which the
 guide and `--help` neither describe nor rule out.
@@ -420,7 +421,7 @@ waiver binds to the exact patchset head declared).
 ### C8. A refusing verdict is not waivable
 
 **Rule.** A governing changes-requested or comment-only verdict on the
-current patchset refuses the integration, and no debt clears it: a debt
+current patchset refuses the integration outside C46, and no debt clears it: a debt
 records a missing review, and a refusal is a review that was given. A
 refusal bound to an earlier patchset does not refuse the current one; the
 new patchset is what answers it.
@@ -437,7 +438,8 @@ a refusal"); `arc integrate --help`, `--debt`.
 ### C9. External verdicts
 
 **Rule.** An external verdict records a decision made outside arc about an
-exact revision. It gates only where that revision equals the current
+exact revision. Outside the carried authority questions in C46 and C48 it
+gates only where that revision equals the current
 patchset head. An external approval never counts alone inside the danger
 gate (C4), whatever `forbid_self_approval` says: there it can stand beside
 a local approval, and its refusals still refuse, but it never supplies the
@@ -513,8 +515,8 @@ renewal and release ownership are outside this integration decision.
 
 **Status.** Settled on the blockers and claim warning. Commit ancestry, Git
 patch-id matching, and revert survival for `resolved --commit` dispositions
-are Git effects outside the pure model; the model's `Disposition` represents
-whether a disposition resolved its finding without replaying commit history.
+are Git observations interpreted by C50. The disposition tip answers for
+the current head.
 Unsettled on "Integration remains lead-owned": (i) the lead owns the workflow,
 without a role-based refusal; (ii) only an invoker with the lead role may
 integrate. Neither the guide nor `integrate --help` states a role refusal.
@@ -853,8 +855,8 @@ refuses with exit 17).
 **Rule.** A permission names what it rests on: the patchset, its head, the
 evaluated tree, the target branch and where it stood, the policy and the
 integration shape resolved under it (C3), the authorization (the approving verdict, the debt when its waiver supplied
-the approval or let a rejected self-approval stand (C6), or the external
-decision), one covered passing evaluation per required gate and its
+the approval or let a rejected self-approval stand (C6), the external
+decision, final review with triage (C46), or identical replay (C48)), one covered passing evaluation per required gate and its
 normalized declaration values, each prerequisite's closure, and the
 blocking-finding and hold vectors that had to be empty. A refusal names the
 facts that stood in the way.
@@ -964,7 +966,8 @@ change-integration`).
 ### C21. Debt kinds and the owed review
 
 **Rule.** Debt names nothing-read, merge-resolution-unread, repair-unread,
-replayed-unread, contributor-only, ineligible-review or independent-review.
+replayed-unread, contributor-only, ineligible-review, independent-review or
+findings-deferred. Only the guarded closure in C46 derives findings-deferred.
 A declared kind wins over an ordinary derivation; replayed-unread is derived
 only by composed landing and cannot be declared or imported as a declaration
 (C41). Assessed clearance may derive ineligible-review from a findings approval
@@ -1023,8 +1026,9 @@ without clearing"; "A file under which that read would discharge the debt
 is refused"), including the assessment schema rules.
 
 **Realized by.** debtKindFor, derivedKind, reviewObligation and declareDebt
-for ordinary verdict-based /1 declarations. C40/C41 state the unrealized
-assessment/2, clearance, extent and landing protocols.
+for ordinary verdict-based /1 declarations. `findingsDeferred` represents
+the separate closure obligation (C46). C40/C41 state the unrealized
+assessment/2, clearance, extent and local landing protocols.
 
 ### C22. Audits, and why a fulfilled read is not an approval
 
@@ -1172,8 +1176,11 @@ replica satisfies review on the authority. `trusted_review_replicas` in
 operator policy exists and starts empty. Imported verdicts stay attributed
 inputs, shown with their origin, and cannot overcome a local refusal").
 
-**Realized by.** Nothing yet: the model's events carry no origin, so every
-event it holds is local.
+**Realized by.** `eligibleState`, `completedRounds` and `authoritative`
+interpret observed review origin, authority, trust and waiver grants for
+C46–C48. The caller supplies origin bindings to the selected events.
+Unannotated events are local. Import validation, contested disposition
+graphs, and origin selection for audit coverage remain external.
 
 ### C25. Provisional integration
 
@@ -1283,12 +1290,10 @@ integration ships under an independent, non-denied approval of the shipped
 patchset. The guide says the waiver keeps "its meaning: true, listed and
 binding only for `owed`", where a waiver that bound only after integration
 would rescue nothing the integration needed; the model reads "binding" there
-as the obligation's, and keeps C6's waiver scope. Unsettled on the JSON
-`debt_standing` spelling for a retired earlier-patchset waiver: `declared` is
-defined as "the change has not integrated" and `discharged` as "an eligible
-review has answered it", while the retirement paragraph states only that the
-earlier waiver "stays in the event history and creates no shipped obligation"
-(finding F3). The model represents that retirement explicitly as
+as the obligation's, and keeps C6's waiver scope. A retired waiver
+has no current debt or standing in the JSON projection, sets
+`debt_outstanding` false and is absent from debt queues (debt-recovery).
+The model represents that retirement explicitly as
 `StandingRetired EventId` in `debtStanding` (and `coverageAfterIntegration`
 selects no earlier-patchset waiver as `debt`). How the state reads after a
 change closed without integrating stays unstated; the model reads a change
@@ -1473,7 +1478,7 @@ readers through format 11 refuse it.
 judging ledger for at most 24 hours from its start; omitting `GATE` covers
 every gate. `arc gates resume` ends every suspension in force on that ledger.
 While a local suspension covers a gate, an over-budget passing run is accepted
-wherever integration evidence is judged, as of the moment of judgment: an
+wherever integration or candidate evidence is judged, at judgment time: an
 earlier over-budget receipt counts while active, and once the suspension ends
 the same receipt is refused again. Nothing else changes: a failing or
 not-admitted gate still refuses, an unmeasured pass stays unmeasured, a
@@ -1519,33 +1524,20 @@ adopt it.
 
 **Status.** Settled on enforcement keys, busy-host Version 2 (with waited-CPU
 coverage) and Version 1, and budget suspension semantics (bounded <= 24h,
-store-local, early resume, integration-only, never lifting failures or
-declaration errors or publication, and never seeding references, raises, or
-base passes). Unsettled:
-- Whether `arc gates resume` is lead-only like `arc gates suspend` (finding F1).
-- Whether candidate verification, selection, and promotion honour an active
-  budget suspension: `arc guide gates` scopes suspensions to "wherever
-  integration evidence is judged" while `arc candidate verify --help` delegates
-  to "the budget judge of `arc guide gates`" (finding F1).
-- How `interface_budget` interacts with `[budget] total` and what happens when
-  `Change-size: interface` is declared without `interface_budget` (finding F2).
-
-`arc verify --help` also still omits budget suspensions from its over-budget
-exit sentence (finding F1). The model realizes suspension admission, coverage,
+store-local, early resume, integration and candidate judgments, never
+lifting failures, declaration errors or publication, and never seeding
+references, raises or base passes). Any role can resume. An interface budget
+requires an ordinary budget at most as large. A layer without an interface
+override applies its ordinary limit, capping wider layers. Only ordinary
+budgets contribute to the total.
+The model realizes suspension admission, coverage,
 budget judgment under suspensions, reference/raise/base-pass non-seeding, and
 `[budget]` enforcement-key rules in `Arc.Model.Budget`, while keeping wall
 clocks, durations, instruction counts, host load, budget layering, declaration
 totals, timeouts, and store-format admission outside the pure model.
 
-**Source.** `arc guide gates` (budget paragraphs and budget suspensions:
-"`arc gates suspend --for DURATION | --until RFC3339 --reason TEXT [GATE]...`",
-"ends at most 24h after it starts", "`arc gates resume` ends those in force",
-"While one covers a gate, a passing run over its budget is accepted wherever
-integration evidence is judged, as of the moment of judgement... Nothing else
-changes. A failing gate fails. A missing budget, an excessive sum or a total
-over the operator ceiling still blocks. Raises keep their rules. Publication
-judges strictly", "never becomes a reference, raise evidence or a base-pass
-seed", "a store honours only its own", store format 13), `arc guide gate-costs`
+**Source.** `arc guide gates` (budget rules and suspensions),
+`arc guide gate-costs`
 (canonical busy-host rule Version 2 and Version 1; "A [budget] table enforces
 when it has no `landing` key, the empty table included, or when beside
 `landing` it sets `total`, `raise`, `raise_per` or `exclude` to other than its
@@ -1966,7 +1958,7 @@ parent. By default (`[trailers] auto = true`), each landed layer stamps its own
 applicable missing projected role trailers bottom-to-top onto its commits while
 preserving trees and respecting `commit.gpgsign`, unless `--no-trailers` or
 `[trailers] auto = false`. Conflict abandons with nothing closed. Each keeps its own approval,
-policy and obligations; replay beyond an approved base needs debt, derived as
+policy and obligations; replay beyond an approved base without C48 identity needs debt, derived as
 replayed-unread, never declared/imported as a declaration. Only an audit of
 what landed discharges that kind. Members cannot pool raises.
 
@@ -2003,8 +1995,8 @@ the target unmoved and does not trigger splitting or an implicit retry"),
 `arc land --help`, `arc close --help`, `arc guide replicas`,
 `arc guide debt-obligations`.
 
-**Realized by.** Nothing: the model authorizes one recorded patchset and has
-no landing graph, composed range, pending intent, correspondence or replayed debt.
+**Realized by.** C49 models component closure. The model has no composed
+commit construction, pending intent, correspondence or replayed debt.
 These are documented but unrealized protocols; Git transactions/recovery are
 outside the pure boundary. C10's ordinary prerequisites cannot stand in for them.
 
@@ -2033,10 +2025,8 @@ budgets and raises, but consume no base pass and create no baseline.
 Candidate verification exits 0 only when every gate run passes and the budget
 judge accepts its command time; an over-budget or unmeasured pass is recorded
 as a pass, named as refused, and refused as an evaluation by selection.
-Unsettled on whether candidate verification, selection, and promotion honour an
-active budget suspension (C31, finding F1): `arc guide gates` scopes
-suspensions to integration evidence while `arc candidate verify --help`
-delegates to the budget judge of `arc guide gates`. The candidate model makes
+Candidate verification, selection and promotion honor an active local
+suspension at judgment time (C31). The candidate model makes
 no duration judgment.
 
 **Source.** `arc guide change-integration`, `arc guide rules-evidence`,
@@ -2076,7 +2066,10 @@ and `required` as written; otherwise the head's roots are ignored (never
 refused, whether they widen or narrow), and `required = true` on any side
 requires enforcement, which `required = false` elsewhere cannot lift. Status
 and check note a difference between the destination's and the head's tables,
-naming both. A closed change uses its destination branch's current table.
+naming both. For a closed change's declaration,
+use the recorded target-before or, when absent, the current destination,
+with current operator and head adoption/required rules. Checkout-scoped
+commands on a closed branch use the current destination and operator.
 Required confinement that cannot be applied, through an unavailable kernel
 interface, missing rights or a failed installation, refuses the command;
 only `required = false` permits a labelled unconfined fallback. Without a
@@ -2097,11 +2090,7 @@ authority; a confined command's writes elsewhere are refused, never
 authorized.
 
 **Status.** Settled on scope, open-change layering, refusal, and identity
-(closing E2). Unsettled on a closed change whose destination moved its
-`[confine]` table after closure (finding F4): `arc guide gate-confinement`
-states "A closed change uses its destination branch's current table", whereas
-C12 (`arc guide change-integration`) pins a closed change's project gate
-declarations to the target revision recorded at closure. The model takes the
+including the closed-change distinction in `arc guide gate-confinement`. The model takes the
 effective declaration as an observation (C12) and realizes open-change
 confinement layering in `resolveOpenConfinement`.
 
@@ -2112,7 +2101,7 @@ ways. When neither the destination nor the operator declares a table, the
 head's table governs, roots and `required` as written. Otherwise the head's
 roots are ignored, never refused, whether they widen or narrow, and `required
 = true` on any side requires enforcement, which `required = false` elsewhere
-cannot lift"; "A closed change uses its destination branch's current table";
+cannot lift"; closed-change declaration and checkout scopes;
 "Declaration identity binds declared paths and the required flag; receipt
 identity describes resolved execution, including automatic roots"), `arc guide
 gates` ("Coverage and confinement require fresh identity; legacy evidence
@@ -2186,13 +2175,9 @@ tree. Executed gates receive `ARC_WITNESSES`, `ARC_CHANGE_SIZE`, and
 `ARC_INVARIANTS` (each unset when absent).
 
 **Status.** Settled on trailer syntax, validation, refusal, and reuse-identity
-binding. Unsettled (finding F2):
-- Whether `arc check` reports invalid gate trailers as a JSON blocker or
-  refuses outright with exit 1 like conflicting gate declarations (no exit code
-  or blocker name is listed in `arc check --help` or `arc guide exit-codes`).
-- How `interface_budget` interacts with `[budget] total` and whether
-  `Change-size: interface` on a gate declaring no `interface_budget` is a no-op
-  or refused.
+binding. Invalid trailers and unreadable invariant lists cause
+`gate_declaration_errors` and `gates-not-green` (exit 5, check help and
+exit-codes). C31 specifies the interface fallback and total.
 
 **Source.** `arc guide contributions` ("Gate trailers (`arc-gate-trailers/1`)"),
 `arc guide gates` (`interface_budget`, `invariants`, "Unknown `.arc/gates.toml`
@@ -2206,3 +2191,147 @@ target's list and binds reuse"), `arc guide schemas` (`arc-gate-trailers/1`),
 `Arc.Model.Gate`. Reading Git commit trailer blocks, target-branch invariant
 file contents, and setting `ARC_WITNESSES` / `ARC_CHANGE_SIZE` /
 `ARC_INVARIANTS` are external effects outside the pure model.
+
+### C46. Final review and its obligation
+
+**Rule.** A positive threshold elects a distinct authorization. Resolve the
+opening flag, reviewed brief's plan, opening milestone default and destination
+in that order. Count distinct patchsets with eligible change requests, even
+when a request has since been superseded. Use C24 admission and local-first
+selection for the governing judgment. The built-in two-round routing brake
+cannot authorize. A lead's positive mid-change override changes routing and
+replaces a declared threshold only. Opening with a count opts in. Unlimited
+lifts both limits. Imported openings, plans and overrides require waiver
+authority to change the destination rule.
+
+At or above that threshold the governing request must itself name a blocking
+finding on the reviewed patchset. Each such blocker needs a resolution or
+deferral. A deferral requires lead authority, an available other open change,
+hot open todo or feature request, or standing series item, waiver authority
+on import, and a nonblank override reason for data safety. It releases a
+blocker independently of permission to ship. The request stands. A later
+patchset requires the same base and brief, only recorded fixing commits,
+and C47. C8 still forbids substituting debt for a current refusal. Contests,
+external refusals and all unrelated blockers still apply.
+
+The basis names the request and the disposition events. Only recorded
+guarded integration on this basis derives findings-deferred, including when
+every blocker was resolved. An eligible audit of the shipped work can clear
+that obligation. It neither changes the basis nor completes a deferred task.
+
+**Status.** Settled except for the following readings. An external refusal
+might apply only at the shipping head (C9), or also defeat reliance on a
+request at the reviewed head. The model checks both for this route. A
+mid-change count with only a plan, opening or milestone declaration might
+affect routing alone or replace the existing election. The model preserves
+opt-in and replaces an existing threshold. Eligibility beyond C24 is supplied
+as an observation. Ordinary dispositions releasing blockers without resolving
+or deferring them do not qualify.
+
+**Source.** Guide repair, debt-review, debt-obligations, change-integration,
+replicas and boundaries. Help for begin, milestone start, review-rounds,
+resolve, debt and integrate.
+
+**Realized by.** `roundLimits`, `completedRounds`, `eligibleState`,
+`finalReview`, `findingsDeferred`. The caller supplies eligible disposition
+tips, linked finding identities, home availability at recording and Git facts.
+
+### C47. Sibling contracts and unreviewed repairs
+
+**Rule.** Evaluate the patchset's merge-base-to-head path set without rename
+detection. Deletions and both rename endpoints count. The longest matching
+whole path prefix wins. Legacy exact contradictions count as changed.
+Advisory contracts report missing changes, exclusions and unmatched paths.
+Enforcement blocks missing changed entries or unreadable input (22), and
+touched unaffected or deferred entries or unreadable retained exclusions (24).
+Unmatched paths stay advisory. A later brief may replace an exclusion only
+with local or admitted waiver authority. Evaluate each surviving exclusion in
+its original prefix context. Display order is probes (12), 22, 24, missing
+required item proof (23), hold (4). Historical reads without a checkout skip
+the diff.
+
+For C46 recompute the reviewed-head-to-latest-head diff without renames.
+Reject unreadable evidence, exclusions even in advisory mode, and paths
+matching declared danger that were absent from the reviewed patchset's own
+diff. An optional positive line limit counts insertions plus deletions,
+including zero for binary files. Path guards still apply to binaries.
+The minimum project/operator limit supplies the destination default.
+Authorized opening, captured plan and captured milestone values take the
+same precedence as in C46. There is no default line or file cap. Recorded
+footprints have no authority.
+
+**Status.** Settled. The diff, normalized directives, danger glob matches and
+unproved local items are observations. A limit constrains an authorized
+repair and cannot elect the route.
+
+**Source.** Guide probes, bounded-plans, repair, files, boundaries and
+exit-codes. Help for brief, begin, milestone start and check.
+
+**Realized by.** `siblings`, `repairAllowed`, `lineLimit`, `evaluate`.
+
+### C48. Carrying an approval
+
+**Rule.** An eligible local approval can carry in an Arc replay with unchanged
+brief, authorship and complete path-to-edit map (old and new object and mode).
+A successful fallback within the invocation additionally requires equal
+ordered linear commit edits. Attribution overrides, external continuations
+and changed edits do not carry. Record the approving verdict and both bases.
+The destination still owes its own tree's gates. In a guarded composed
+landing apply the same edit test, subject to C41's gate union.
+
+**Status.** Unsettled for composed landings. The change-landing guide permits
+identical carry, while land help requires debt whenever an approval read
+another base. The model uses the guide. The model conservatively checks an
+external refusal at the source as well as the destination when relying on
+the source read (the C46 ambiguity).
+
+**Source.** Guide repair, change-integration, change-landing and debt-review.
+Help for rebase and land.
+
+**Realized by.** `identicalReplay`, `evaluate`, `gateEvidence`. Object and
+mode identities and the replay method are observations.
+
+### C49. Coordinated repositories
+
+**Rule.** A symmetric lands-with edge names repository and change. Only an
+integrated partner satisfies it alone. Open, abandoned, superseded, missing
+and unreachable partners block solo check, integration, provisional and
+asserted closure and local-only land (19 for an unsatisfied foreign edge).
+An unavailable peer permits explicit reasoned local withdrawal. A coordinated
+landing requires contiguous repository groups closed over all open local
+and foreign edges. Preflight every group before installing any. Only mutual
+internal edges are bypassed. Each group still owes its local checks.
+Install in declared repository order. An installation failure leaves the
+completed prefix, stops before later groups and requires recovery.
+
+**Status.** Settled. Pair declaration checks two open changes in distinct
+repositories. Registry lookup, locks, durable symmetric publication, local
+group checks and recovery commands are external.
+
+**Source.** Guide change-landing, files and schemas. Help for metadata and land.
+
+**Realized by.** `blockingPartners`, `coordinateLanding`, `evaluate`.
+
+### C50. Evidence interpreted at the current head
+
+**Rule.** A zero-test baseline without positive execution evidence or an
+overlay compile/import failure without a failing assertion is inconclusive.
+Neither supplies C17 failure. Custom failures and genuine failing assertions
+can discriminate. Explicit overlay paths take precedence over changed files
+matching test globs. Source blobs come from HEAD in a detached base checkout.
+Gate preview writes nothing. An empty profile under verify --all or --against
+succeeds without evidence. C41's required union remains separate.
+
+On open review findings a cited resolution needs surviving content and
+either ancestry or an exact non-merge patch-id match in base..head. Reverted,
+dropped and untrackable fixes fail closed across readers. A newer commitless
+resolution supersedes the check. Closed and audit dispositions skip it.
+
+**Status.** Settled. Runner marker detection, checkout setup, Git history
+and content tracking are observations or effects.
+
+**Source.** Guide probes, repair, change-commands and change-gates. Help
+for verify and resolve.
+
+**Realized by.** `baselineResult`, `probeRefusals`, `eligibleState` and
+`gateEvidence`. Preview and overlay execution are differential checks.
