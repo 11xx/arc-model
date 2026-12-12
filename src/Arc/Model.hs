@@ -20,6 +20,8 @@ module Arc.Model
     , module Arc.Model.Observations
     , module Arc.Model.Ledger
     , module Arc.Model.Probe
+    , module Arc.Model.Review
+    , module Arc.Model.Scope
     , module Arc.Model.State
     , module Arc.Model.Basis
     , module Arc.Model.Budget
@@ -44,6 +46,8 @@ import Arc.Model.Observations
 import Arc.Model.Observed
 import Arc.Model.Policy
 import Arc.Model.Probe
+import Arc.Model.Review
+import Arc.Model.Scope
 import Arc.Model.State
 
 
@@ -54,4 +58,4 @@ rather than a moving branch. Historical executable build revisions and
 digests are recorded separately in @REPORT.md@.
 -}
 comparisonRevision :: String
-comparisonRevision = "954f23340cec1a7b96130fceb1ec311eb5f5cf9b"
+comparisonRevision = "c4ee5de58618bfcecb25728a15b2ae82d33d64c6"

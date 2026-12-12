@@ -1,0 +1,284 @@
+[
+  {
+    "case": "safety-block",
+    "model": 2,
+    "arc": 2,
+    "agree": true
+  },
+  {
+    "case": "deferred",
+    "model": 0,
+    "arc": 0,
+    "agree": true
+  },
+  {
+    "case": "debt",
+    "model": 1,
+    "arc": 1,
+    "agree": true
+  },
+  {
+    "case": "after-resolution",
+    "model": 1,
+    "arc": 1,
+    "agree": true
+  },
+  {
+    "case": "after-audit",
+    "model": 0,
+    "arc": 0,
+    "agree": true
+  },
+  {
+    "case": "ordinary",
+    "model": 3,
+    "arc": 3,
+    "agree": true
+  },
+  {
+    "case": "routing-only",
+    "model": 3,
+    "arc": 3,
+    "agree": true
+  },
+  {
+    "case": "repeated",
+    "model": 3,
+    "arc": 3,
+    "agree": true
+  },
+  {
+    "case": "count",
+    "model": 1,
+    "arc": 1,
+    "agree": true
+  },
+  {
+    "case": "distinct",
+    "model": 0,
+    "arc": 0,
+    "agree": true
+  },
+  {
+    "case": "unlimited",
+    "model": 3,
+    "arc": 3,
+    "agree": true
+  },
+  {
+    "case": "at-limit",
+    "model": 0,
+    "arc": 0,
+    "agree": true
+  },
+  {
+    "case": "over-limit",
+    "model": 3,
+    "arc": 3,
+    "agree": true
+  },
+  {
+    "case": "binary",
+    "model": 0,
+    "arc": 0,
+    "agree": true
+  },
+  {
+    "case": "external",
+    "model": 3,
+    "arc": 3,
+    "agree": true
+  },
+  {
+    "case": "advisory",
+    "model": 3,
+    "arc": 3,
+    "agree": true
+  },
+  {
+    "case": "danger-path",
+    "model": 3,
+    "arc": 3,
+    "agree": true
+  },
+  {
+    "case": "excluded",
+    "model": 24,
+    "arc": 24,
+    "agree": true
+  },
+  {
+    "case": "relaxed",
+    "model": 0,
+    "arc": 0,
+    "agree": true
+  },
+  {
+    "case": "threshold-before",
+    "model": 3,
+    "arc": 3,
+    "agree": true
+  },
+  {
+    "case": "threshold-after",
+    "model": 0,
+    "arc": 0,
+    "agree": true
+  },
+  {
+    "case": "threshold-raised",
+    "model": 3,
+    "arc": 3,
+    "agree": true
+  },
+  {
+    "case": "explicit-cap",
+    "model": 0,
+    "arc": 0,
+    "agree": true
+  },
+  {
+    "case": "policy-cap",
+    "model": 3,
+    "arc": 3,
+    "agree": true
+  },
+  {
+    "case": "unrelated",
+    "model": 3,
+    "arc": 3,
+    "agree": true
+  },
+  {
+    "case": "destination-gate",
+    "model": 5,
+    "arc": 5,
+    "agree": true
+  },
+  {
+    "case": "replay",
+    "model": 0,
+    "arc": 0,
+    "agree": true
+  },
+  {
+    "case": "patch-id",
+    "model": 0,
+    "arc": 0,
+    "agree": true
+  },
+  {
+    "case": "reverted",
+    "model": 2,
+    "arc": 2,
+    "agree": true
+  },
+  {
+    "case": "commitless",
+    "model": 0,
+    "arc": 0,
+    "agree": true
+  },
+  {
+    "case": "zero",
+    "model": 12,
+    "arc": 12,
+    "agree": true
+  },
+  {
+    "case": "compile",
+    "model": 12,
+    "arc": 12,
+    "agree": true
+  },
+  {
+    "case": "custom",
+    "model": 0,
+    "arc": 0,
+    "agree": true
+  },
+  {
+    "case": "solo",
+    "model": 19,
+    "arc": 19,
+    "agree": true
+  },
+  {
+    "case": "reverse",
+    "model": 19,
+    "arc": 19,
+    "agree": true
+  },
+  {
+    "case": "preflight",
+    "model": 3,
+    "arc": 3,
+    "agree": true
+  },
+  {
+    "case": "coordinated",
+    "model": 0,
+    "arc": 0,
+    "agree": true
+  },
+  {
+    "case": "trusted",
+    "model": 0,
+    "arc": 0,
+    "agree": true
+  },
+  {
+    "case": "trusted-count",
+    "model": 1,
+    "arc": 1,
+    "agree": true
+  },
+  {
+    "case": "untrusted",
+    "model": 2,
+    "arc": 2,
+    "agree": true
+  },
+  {
+    "case": "untrusted-count",
+    "model": 0,
+    "arc": 0,
+    "agree": true
+  },
+  {
+    "case": "facts",
+    "model": 24,
+    "arc": 24,
+    "agree": true
+  },
+  {
+    "case": "waiver",
+    "model": 0,
+    "arc": 0,
+    "agree": true
+  },
+  {
+    "case": "facts-cap",
+    "model": 3,
+    "arc": 3,
+    "agree": true
+  },
+  {
+    "case": "waiver-cap",
+    "model": 0,
+    "arc": 0,
+    "agree": true
+  },
+  {
+    "case": "composed",
+    "model": 0,
+    "arc": 0,
+    "agree": true
+  },
+  {
+    "case": "fallback",
+    "model": 0,
+    "arc": 0,
+    "agree": true
+  }
+]

@@ -23,6 +23,7 @@ import Arc.Model.Identifiers
 import Arc.Model.Ledger ( Authorization, Closure, ExternalKind, VerdictKind )
 import Arc.Model.Policy ( Policy )
 import Arc.Model.Probe ( ProbeRefusal, probeRefusalText )
+import Arc.Model.Scope ( Member, ScopeReport )
 
 import Data.Set ( Set )
 
@@ -92,6 +93,10 @@ data Refusal = RefusedConflictingDeclarations [GateName]
              | RefusedNoApproval
              | RefusedGates [GateRefusal]
              | RefusedAcceptanceProbes [ProbeRefusal]
+             | RefusedLandsWith [Member]
+             | RefusedSiblingsUnchanged ScopeReport
+             | RefusedSiblingsExcluded ScopeReport
+             | RefusedItemsUnproved [String]
              | RefusedHoldActive HoldId
              | RefusedAuthorityWithheld
              | RefusedActorUnestablished
@@ -140,6 +145,10 @@ refusalTag = \case
   RefusedNoApproval                -> "no-approval"
   RefusedGates _                   -> "gates"
   RefusedAcceptanceProbes _        -> "acceptance-probes"
+  RefusedLandsWith _               -> "lands-with"
+  RefusedSiblingsUnchanged _       -> "siblings-unchanged"
+  RefusedSiblingsExcluded _        -> "siblings-excluded"
+  RefusedItemsUnproved _           -> "items-unproved"
   RefusedHoldActive _              -> "hold-active"
   RefusedActorUnestablished        -> "actor-unestablished"
   RefusedUndeclaredActor           -> "undeclared-actor"
@@ -163,6 +172,10 @@ refusalText = \case
   RefusedGates refusals     -> unwords (map gateRefusalText refusals)
   RefusedAcceptanceProbes refusals
     -> unwords (map probeRefusalText refusals)
+  RefusedLandsWith links    -> "unsatisfied landing links " <> show links
+  RefusedSiblingsUnchanged scope -> "unproved sibling changes " <> show scope
+  RefusedSiblingsExcluded scope -> "excluded sibling paths " <> show scope
+  RefusedItemsUnproved items -> "unproved items " <> unwords items
   RefusedHoldActive hold    -> "hold " <> show hold <> " is active"
   RefusedActorUnestablished -> "no acting identity was established"
   RefusedUndeclaredActor    -> "the acting identity is not declared and policy requires one"

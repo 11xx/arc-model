@@ -9,6 +9,7 @@ module Arc.Model.Coverage
     , ReadEvidence(..)
     , ReviewObligation(..)
     , CoverageAfterIntegration(..)
+    , findingsDeferred
     , reviewObligation
     , coverageAfterIntegration
     , waiverUsed
@@ -107,9 +108,20 @@ data CoverageAfterIntegration = CoverageAfterIntegration
   , verdict       :: !(Maybe VerdictKind)
   , approved      :: !Bool
   , openFindings  :: ![FindingId]
+  , deferredReview :: !(Maybe (EventId, Maybe EventId))
   , authorization :: !(Maybe Authorization)
   }
   deriving stock (Eq, Ord, Show)
+
+-- C46. The closure is the obligation's identity. The discharge witness
+-- remains separate from the immutable finding dispositions in the basis.
+findingsDeferred :: ChangeState -> Maybe (EventId, Maybe EventId)
+findingsDeferred state = do
+  record <- latestIntegration state
+  ReviewedWithFindings {} <- pure record.authorization
+  let eligible = [ a.event | a <- state.audits, a.revision == record.head
+                 , a.kind /= CommentOnly, assessmentAllows a.assessment, auditIsIndependent state a ]
+  pure (record.event, newest eligible)
 
 -- C6, C9, C22
 coverageAfterIntegration :: ChangeState -> CoverageAfterIntegration
@@ -120,6 +132,7 @@ coverageAfterIntegration state = case latestIntegration state of
     , verdict       = Nothing
     , approved      = False
     , openFindings  = []
+    , deferredReview = Nothing
     , authorization = Nothing
     }
   Just record -> CoverageAfterIntegration
@@ -128,6 +141,7 @@ coverageAfterIntegration state = case latestIntegration state of
     , verdict       = (.kind) <$> newest state.audits
     , approved      = independentApproval record
     , openFindings  = openAuditFindings state
+    , deferredReview = findingsDeferred state
     , authorization = Just record.authorization
     }
   where
@@ -136,6 +150,7 @@ coverageAfterIntegration state = case latestIntegration state of
     independentVerdict record = do
       event <- case record.authorization of
         AuthorizedByVerdict event -> Just event
+        ReplayedIdentical event _ _ -> Just event
         _unwitnessed              -> Nothing
       verdict <- verdictByEvent state event
       verdictIsIndependent state verdict >> Just verdict

@@ -13,7 +13,11 @@ license-file:       UNLICENSE
 author:             arc contributors
 build-type:         Simple
 category:           Development
-extra-source-files: REPORT.md, README.md
+extra-source-files:
+    REPORT.md
+    README.md
+    evidence/repin/c4ee5de5/build.txt
+    evidence/repin/c4ee5de5/binary.sha256
 homepage:           https://github.com/11xx/arc-model
 bug-reports:        https://github.com/11xx/arc-model/issues
 
@@ -70,6 +74,8 @@ library
     , Arc.Model.Observed
     , Arc.Model.Policy
     , Arc.Model.Probe
+    , Arc.Model.Review
+    , Arc.Model.Scope
     , Arc.Model.State
   build-depends:
       base        >= 4.21 && < 4.22
@@ -148,6 +154,7 @@ test-suite spec
     , Render
     , ProvenanceChecks
     , SandboxChecks
+    , ScopeChecks
   build-depends:
       arc-model
     , arc-model:scenarios

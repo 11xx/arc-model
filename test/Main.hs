@@ -13,6 +13,10 @@ import Render
 import RepinChecks ( repinChecks, repinProperties )
 import ProvenanceChecks ( provenanceChecks )
 import SandboxChecks ( sandboxChecks )
+import ScopeChecks ( scopeChecks, scopeAnswers )
+import Data.Aeson ( encode )
+import Data.ByteString.Lazy.Char8 qualified as Bytes
+import Control.Monad ( when )
 
 import Data.List ( intercalate )
 import Data.List.NonEmpty qualified as NE
@@ -35,6 +39,7 @@ defaultTests = 300
 main :: IO ()
 main = do
   args <- getArgs
+  when ("--scope-answers" `elem` args) (Bytes.putStrLn (encode scopeAnswers) >> exitSuccess)
   let seed  = maybe defaultSeed read (optionValue "--seed" args)
       tests = maybe defaultTests read (optionValue "--tests" args)
   putStrLn ("arc-model spec: comparison revision " <> comparisonRevision)
@@ -47,7 +52,7 @@ main = do
   coverage        <- coverageCheck seed tests
   sandbox         <- sandboxChecks
   provenance      <- provenanceChecks
-  let checks   = repinChecks <> repinResults <> fixtureChecks <> gateTierChecks <> debtFixtureChecks <> comparatorChecks <> sandbox <> provenance <> propertyResults <> mutantResults <> [coverage]
+  let checks   = scopeChecks <> repinChecks <> repinResults <> fixtureChecks <> gateTierChecks <> debtFixtureChecks <> comparatorChecks <> sandbox <> provenance <> propertyResults <> mutantResults <> [coverage]
       failures = filter (not . (.passed)) checks
   mapM_ printCheck checks
   putStrLn ""
@@ -163,6 +168,8 @@ prop_basis_grounded scenario = case built.decision of
 
 authorizationGrounded :: ChangeState -> DecisionBasis -> Bool
 authorizationGrounded state basis = case basis.authorization of
+  ReviewedWithFindings event tips           -> not (null tips) && any (\v -> v.event == event && v.kind == ChangesRequested) state.verdicts
+  ReplayedIdentical event _ _               -> any (\v -> v.event == event && v.kind == Approved) state.verdicts
   AuthorizedByVerdict event                 -> verdictGrounded state event basis.patchset
   AuthorizedByWaiver debt                   -> debtGrounded state debt basis.patchset
   AuthorizedByVerdictUnderWaiver event debt -> verdictGrounded state event basis.patchset && debtGrounded state debt basis.patchset
@@ -360,6 +367,10 @@ prop_grounds_are_facts scenario = conjoin
         -> observation.targetRelation == HeadBehindTarget
         && tree == observation.evaluatedTree
         && not (any (\v -> v.tree == tree && v.gate `elem` map fst observation.requiredGates) state.verifications)
+      RefusedLandsWith links -> links == blockingPartners observation.review.partners
+      RefusedSiblingsExcluded report -> report.excludedBlock
+      RefusedSiblingsUnchanged report -> report.unchangedBlock
+      RefusedItemsUnproved items -> items == observation.review.unproved
       RefusedAcceptanceProbes refused -> not (null refused) && all probeGrounded refused
       RefusedBlockingFindings open   -> not (null open) && open == openBlockingFindings state
       RefusedContestedVerdict events -> verdictContested state && events == map (.event) (activeVerdicts state)

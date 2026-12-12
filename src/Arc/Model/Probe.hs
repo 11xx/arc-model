@@ -8,6 +8,8 @@ required revision decides, and both runs must name the brief and probe.
 module Arc.Model.Probe
     ( ProbeRefusal(..)
     , probeRefusalText
+    , BaselineEvidence(..)
+    , baselineResult
     , probeRefusals
     ) where
 
@@ -24,6 +26,22 @@ import Arc.Model.State
 
 import Data.Maybe ( mapMaybe )
 
+
+-- C50. Marker detection is an observation over the combined output.
+data BaselineEvidence = BaselineEvidence
+  { zeroTests       :: !Bool
+  , executedTests   :: !Bool
+  , overlayActive   :: !Bool
+  , compileError    :: !Bool
+  , assertionFailed :: !Bool
+  }
+  deriving stock (Eq, Ord, Show)
+
+baselineResult :: BaselineEvidence -> GateResult -> GateResult
+baselineResult evidence result
+  | evidence.zeroTests && not evidence.executedTests = GateNotAdmitted
+  | evidence.overlayActive && evidence.compileError && not evidence.assertionFailed = GateNotAdmitted
+  | otherwise = result
 
 -- | Why a declared probe is not discharged at the head.
 data ProbeRefusal = ProbeCannotDischarge ProbeName

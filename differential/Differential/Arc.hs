@@ -129,6 +129,8 @@ data BasisRow = BasisRow
   { verdict_event_id    :: Maybe String
   , external_verdict    :: Maybe Value
   , audit_debt_event_id :: Maybe String
+  , reviewed_with_findings :: Maybe Value
+  , replayed_approval :: Maybe Value
   }
   deriving stock (Generic)
   deriving anyclass (FromJSON)
@@ -310,6 +312,8 @@ recorded options sandbox = do
       [ [ "verdict"  | Just _ <- [basisRow.verdict_event_id] ]
       , [ "debt"     | Just _ <- [basisRow.audit_debt_event_id] ]
       , [ "external" | Just _ <- [basisRow.external_verdict] ]
+      , [ "reviewed_with_findings" | Just _ <- [basisRow.reviewed_with_findings] ]
+      , [ "replayed-identical" | Just _ <- [basisRow.replayed_approval] ]
       ]
 
 -- | Where the decision is asked: the change's worktree, or the main checkout

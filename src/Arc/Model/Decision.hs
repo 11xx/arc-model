@@ -36,6 +36,8 @@ import Arc.Model.Observed
 import Arc.Model.Policy ( Policy )
 import Arc.Model.Policy qualified as Policy
 import Arc.Model.Probe ( probeRefusals )
+import Arc.Model.Review
+import Arc.Model.Scope
 import Arc.Model.State
 import Arc.Model.State qualified as State
 
@@ -81,10 +83,12 @@ evaluateDeclared observations state = evaluateJudged judged state
 -- refuses the invoker's identity; 'execute' does. A store without
 -- integration authority is one more ground beside the rest.
 evaluateJudged :: Observations -> ChangeState -> Either (NonEmpty Refusal) DecisionBasis
-evaluateJudged observations state = case latestPatchset state of
+evaluateJudged observations history = case latestPatchset state of
   Nothing       -> Left (NE.prependList preliminary (RefusedNoPatchset :| []))
   Just patchset ->
-    let authorization = authorizationFor policy state patchset
+    let authorization = case finalReview context history patchset of
+          Just final -> Right final
+          Nothing    -> authorize context policy state patchset
         gates         = gateEvidence observations state
         probes        = probeRefusals state patchset
         grounds       = concat
@@ -99,6 +103,9 @@ evaluateJudged observations state = case latestPatchset state of
           , if state.iterating then [] else either pure (const []) authorization
           , either (pure . RefusedGates) (const []) gates
           , [ RefusedAcceptanceProbes probes | not (null probes) ]
+          , [ RefusedSiblingsUnchanged scope | scope.unchangedBlock ]
+          , [ RefusedSiblingsExcluded scope | scope.excludedBlock ]
+          , [ RefusedItemsUnproved context.unproved | not (null context.unproved) ]
           , [ RefusedHoldActive hold | Just hold <- [Set.lookupMin state.holds] ]
           ]
     in case (NE.nonEmpty grounds, authorization, gates) of
@@ -107,6 +114,10 @@ evaluateJudged observations state = case latestPatchset state of
       (Nothing, Left refusal, _)    -> Left (refusal :| [])
       (Nothing, _, Left refused)    -> Left (RefusedGates refused :| [])
   where
+    context      = observations.review
+    state        = eligibleState context history
+    scope        = siblings context.contracts context.ownPaths
+    partners     = blockingPartners context.partners
     policy       = observations.policy
     openFindings = openBlockingFindings state
     blockedBy    = [ change | (change, Nothing) <- observations.prerequisites ]
@@ -115,6 +126,7 @@ evaluateJudged observations state = case latestPatchset state of
       , [ RefusedClosed closure | Just closure <- [state.closed] ]
       , [ RefusedIterating | state.iterating ]
       , [ RefusedBlockedBy blockedBy | not (null blockedBy) ]
+      , [ RefusedLandsWith partners | not (null partners) ]
       ]
     -- a head that does not merge with its target, or that a fast-forward
     -- cannot reach because the target moved past it
@@ -178,7 +190,11 @@ rejected self-approval stand. A waiver beside an approval that stands
 without it authorizes nothing.
 -}
 authorizationFor :: Policy -> ChangeState -> Patchset -> Either Refusal Authorization
-authorizationFor policy state patchset
+authorizationFor = authorize ordinaryReview
+
+-- C48
+authorize :: ReviewContext -> Policy -> ChangeState -> Patchset -> Either Refusal Authorization
+authorize context policy state patchset
   | Just verdict <- governing, verdict.kind /= Approved, verdict.patchset == patchset.patchsetId
       = Left (RefusedVerdictStands verdict.kind verdict.event)
   | Just external <- externalHere, external.kind /= ExternalApproved
@@ -197,6 +213,8 @@ authorizationFor policy state patchset
             if selfApprovalRejected verdict
               then Left (RefusedSelfApproval verdict.event (effectiveActor verdict) (effectiveContributors patchset))
               else Right (AuthorizedByVerdict verdict.event)
+        | not (selfApprovalRejected verdict)
+        , Just carried <- identicalReplay context state patchset verdict -> Right carried
         | verdict.kind == Approved -> Left (RefusedStaleApproval verdict.event verdict.patchset)
         | otherwise                -> Left RefusedNoApproval
     externalAuthorization = case externalHere of

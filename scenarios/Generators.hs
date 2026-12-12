@@ -446,6 +446,7 @@ observationsForOf patchsets scenario = Observations
   , invokerDeclared             = True
   , appendRequiresDeclaredActor = False
   , authority                   = AuthorityHeld
+  , review                      = ordinaryReview
   }
   where
     latest = NE.last patchsets

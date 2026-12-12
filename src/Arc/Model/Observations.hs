@@ -17,6 +17,7 @@ import Arc.Model.Declaration ( Declaration )
 import Arc.Model.Identifiers
 import Arc.Model.Observed ( Observed )
 import Arc.Model.Policy ( Policy )
+import Arc.Model.Review ( ReviewContext )
 
 
 {- | Whether the store the decision is made in may integrate at all. A store
@@ -51,5 +52,6 @@ data Observations = Observations
   , invokerDeclared             :: !Bool                                      -- ^ The effective author is declared, including a represented subject.
   , appendRequiresDeclaredActor :: !Bool                                      -- ^ Requirement from the invoking checkout.
   , authority                   :: !IntegrationAuthority
+  , review                      :: !ReviewContext
   }
   deriving stock (Eq, Ord, Show)

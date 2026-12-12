@@ -1184,14 +1184,17 @@ under unsettled design would have to be settled first.
 ## Comparison revision
 
 comparisonRevision names source revision
-954f23340cec1a7b96130fceb1ec311eb5f5cf9b. The clean installed
-executable has build revision `954f23340cec1a7b96130fceb1ec311eb5f5cf9b`.
+c4ee5de58618bfcecb25728a15b2ae82d33d64c6. The clean installed
+executable has build revision `c4ee5de58618bfcecb25728a15b2ae82d33d64c6`.
+Its SHA-256 is `7bb76f8ebd38c463ec974adc5cbf704e9ecc6ef7aef7e60049e7c0e527e152be`.
+The [public contract](evidence/repin/c4ee5de5) compares with prior source/build
+revision `954f23340cec1a7b96130fceb1ec311eb5f5cf9b`.
 Its SHA-256 is `33f0e0c93d785cfbedc3e850c5e6d65134fcf75c594be9f5f196839aa8a82153`.
 The public interface capture is retained under
 [evidence/repin/954f2334](evidence/repin/954f2334); no arc source or build
 checkout was used.
 
-The prior pin is source/build revision
+The preceding pin is source/build revision
 35f9501d9c17d1fcd46a3b49bec19310aa55c179, clean, with SHA-256
 `85edecfeefc5ba8239bcad5248aff7e890036551bac9ad1d83b593cd8aaac884`; its
 capture is retained under [evidence/repin/35f9501d](evidence/repin/35f9501d)
@@ -2035,17 +2038,11 @@ about them:
   [The proposed candidate protocol](#the-proposed-candidate-protocol). The
   existing-authorization model carries none of its rules and cannot import
   it.
-- **Replica authorization (C24 to C26).** Which imported events count, by
-  the capability their origin was admitted with; when a foreign verdict
-  gates; what a replica without authority prepares under
-  `integrate --provisional` and the obligation it leaves; and how the
-  authority prepares a delivered change. The model's events carry no
-  origin, it has no staging destination or provisional obligation, and
-  acceptance records no decision of its own, so realizing them is an
-  extension of the ledger, not a correction of the decision. The
-  differential replays one store, which offers its authority to a paired
-  store and so relinquishes it, while the peer imports nothing and never
-  holds it; no history reaches them either.
+- **Replica transport and delivery (C24 to C26).** The scoped projection
+  takes origin and admission as observations. The sandbox compares actual
+  imports with and without trust or waiver authority. The model has no
+  transport validator, staging destination, provisional delivery obligation
+  or acceptance transition. Audit selection assumes admitted history.
 - **A multi-obligation debt representation.** The single-slot waiver query
   is the production reducer's semantics; a representation carrying several
   obligations would be a different model, not a refinement of this one.
@@ -2133,8 +2130,9 @@ not a proof of equivalence.
   trailer/invariant file reading. They remain absent from the pure input
   vocabulary except the C6/C22/C27/C29/C35/C36 decisions, C31-C33's pure
   budget-suspension and `[budget]` enforcement-key rules (`Arc.Model.Budget`),
-  C43's open-change confinement resolution and identity, and C45's gate-trailer
-  validation and `invariants`/trailer identity explicitly realized. Model
+  C43's open-change confinement resolution and identity, C45's gate-trailer
+  validation and `invariants`/trailer identity, and the review, observed diff,
+  survival and landing decisions in C46-C50. Model
   permissions assume those independent requirements succeeded.
 
 - **Planning with `--debt`, and `--expect-basis`.** The model realizes both
@@ -2194,10 +2192,10 @@ not a proof of equivalence.
   change request itself is the refusal.
 - **Contribution mode.** Whether a permitted integration merges or is
   recorded ready to send is an effect kind the model does not name.
-- **Acceptance probes beyond discharge.** Brief versions, attested probe
-  runs, and a brief superseding another are not modelled: a patchset names
-  the brief in force when it was recorded, and a probe is read against that
-  brief's base and the patchset's head.
+- **Acceptance probes beyond discharge.** The probe decision reads the
+  selected brief's base and the patchset's head. Probe declaration edits
+  and attestation transport are external. C47 separately observes sibling
+  directives in successive brief versions.
 - **Actor admission on the execution channel.** The scenario generator
   always invokes integration as a declared actor. The execution comparator's
   generic `StoodDown` requires the check beside a refused dry run to be
@@ -3246,3 +3244,125 @@ carry, `--commit` finding survival, trailer auto-stamping, and reserved
 commit-address checking remain external, and a model permission assumes those
 external requirements succeeded. Nothing was filed into arc's repository or
 journal.
+
+## Re-pin at c4ee5de5
+
+The [capture and reproduction instructions](evidence/repin/c4ee5de5/CAPTURE.md)
+identify the clean installed build and its complete public guide and help.
+The [guide changes](evidence/repin/c4ee5de5/guide.txt.from-954f2334.diff)
+and [help changes](evidence/repin/c4ee5de5/help.txt.from-954f2334.diff)
+compare with 954f2334. The comparison is bounded to C46–C50 and the
+corresponding prior contract questions. No Arc implementation, build tree
+or checkout supplied rules. The installed executable supplies no README.
+
+### Classification by authorization boundary
+
+| Public contract | Model decision | Boundary |
+| --- | --- | --- |
+| Repair, review-rounds, begin, milestone start, change-integration, replicas (C46) | Count eligible distinct request patchsets. Separate routing from elected authorization. Select the governing request, require linked blocking findings and record their disposition identities. | Inputs include captured plan and milestone values, admission and current trust. Live role, home lookup, policy parsing and import publication are external. |
+| Resolve, repair, debt-obligations (C46, C50) | Release a blocker on authorized deferral to an available home, including an explicit data-safety override when required. Derive the obligation only from a recorded integration. Track its audit witness separately. | Disposition events identify the handoff. The model assumes the named home was valid at recording. Later completion of that work carries no independent review credit. |
+| Probes, bounded-plans, exit-codes, boundaries (C47) | Classify patchset paths by longest whole prefix. Retain earlier exclusions through unauthorized relaxation. Keep the 12, 22, 24, 23, 4 display order. | Inputs are normalized brief history through the bound version, own-diff paths and unproved items. No glob engine, journal reader, historical checkout selection or scaffold parser. |
+| Repair, files, begin (C47) | Use a separate reviewed-to-shipped diff. Check recorded fixes, exclusions under either mode, newly entered danger paths and the optional insertions-plus-deletions limit. | Git graph, file classifications, danger matches and numstat observations are supplied at decision time. No footprint is consumed. A missing observation cannot certify a repair. |
+| Repair, rebase, change-landing (C48) | Keep the local approval event and both bases after checking edit identity and preserved attribution. Check ordered edits on fallback and require destination gate evidence. | Git performs replay. The independent model compares complete path maps and ordered linear edits supplied by the caller. It cannot attest the origin of these observations. |
+| Change-landing, metadata, land (C49) | Require symmetric closure over open partners, refuse wedged and unreachable edges, preflight every group and retain the installed prefix on a later failure. | Each group's own readiness is an input. Registry resolution, withdrawal writes, locking, local gate union and install recovery are external. No global atomicity across repositories is assumed. |
+| Probes, change-gates, verify, resolve (C50) | Inconclusive baselines cannot discriminate. Require ancestry or exact patch identity plus survival on open review findings. | Output markers, Git tracking and eligible disposition tips are observations. Actual overlay, preview, empty-profile execution and Git rebase are sandbox checks. |
+
+Store formats 14 (deferral and carry), 15 (foreign landing links) and 16
+(persisted line limits) are transport details. Routing queues, advisory
+scope growth, cost, debt importance and presentation confer no permission.
+The spec's ordinary scenarios use an empty review context. The scoped
+fixtures supply review and scope evidence explicitly. The final-round
+obligation is separate from caller-declared waiver identifiers. The
+ordinary review-obligation projection describes the verdict that stands,
+while the decision and recorded coverage answer whether it can ship and
+what audit remains due.
+
+### Public wording and open readings
+
+- **G1, composed identity (C41, C48).** The [landing guide](evidence/repin/c4ee5de5/topics/change-landing.txt)
+  permits identical local approval carry. The opening paragraph and exit
+  text of `land --help` and the unconditional replay description under
+  debt-obligations suggest debt for an approved replay onto another parent.
+  The guide reading is modeled. A sandbox composition of two disjoint
+  approved edits with a required gate landed without declaring debt.
+  This is a documentation conflict. The observation does not settle it.
+- **G2, original-head refusal (C9, C46, C48).** Repair names an external
+  refusal without specifying the revision when the repair has a new head.
+  The model checks both revisions for authority relying on the source read.
+  The sandbox refused a recorded repair with a change request only on the
+  original head. The same source-head case for identical approval carry
+  remains a conservative reading, without a separate binary witness.
+- **G3, existing election (C46).** A mid-change number on an undeclared
+  repository cannot opt in. Help does not spell out whether an opening,
+  plan or milestone election without repository policy counts as declared
+  for a subsequent numeric override. The model allows replacement of an
+  existing election. The sandbox covers an unelected repository, an
+  elected destination, and unlimited on an opening election. Interactions
+  among multiple elections and repeated changes of authority remain open.
+- **Encoding boundary.** All replay repositories need an ordinary Git
+  identity for generated commits. An exploratory direct replay with only
+  per-command commit identity moved the branch but failed snapshot on the
+  reserved generated committer `arc-replay@invalid` (C44). Repository-local
+  fixture identity permits the approval comparison. Identity acquisition
+  and recovery after that refusal are outside C48.
+
+### Disposition of earlier documentation findings
+
+F1 is answered by verify help, rules-rounds and gates. Suspension applies to
+candidate judgments, any role can resume, and publication stays strict.
+F2 is answered by check help, exit-codes and gates. Invalid trailers block at
+5, interface budgets fall back to ordinary limits, and only ordinary limits
+enter the total. Debt-recovery specifies an absent current debt on retirement
+(F3). Gate-confinement distinguishes closure-pinned declarations from
+checkout commands (F4). Integrate and check help describe projected role
+stamping and sync advice (F5). Resolve help states patch-id survival and
+post-shipment disposition (F6). These are documentation classifications.
+The comparison does not expand the candidate timing model, commit-address
+reader, trailer writer or transport protocol.
+
+### Bounded comparison results
+
+The [decision channel](evidence/repin/c4ee5de5/results-decision.txt) has 58
+agreements and three classified encoding differences in 61 named histories.
+Changing a declaration by committing it also moves the target (C12). Two
+behind-target histories supply an environment identity for content with no
+clean observing checkout (C15, C42). No history was skipped, failed to
+replay or produced an unclassified disagreement.
+
+All 47 [scope comparisons](evidence/repin/c4ee5de5/scope-results.json)
+agree. Two requests on one patchset counted once. A subsequent eligible
+request on a distinct patchset met the elected threshold. A routing-only
+override left the ordinary refusal intact. A data-safety deferral required
+a reason. Integration created a findings-deferred obligation that survived
+a later resolution and cleared on an eligible audit. The same review bundle
+counted once with trust and zero times without it. Separate facts-only
+imports could neither relax an exclusion nor raise a destination line cap.
+The corresponding waiver admissions allowed both.
+
+A two-line replacement passed at two and failed at one. Binary content
+contributed zero lines. An unrelated commit, a new danger path and an
+advisory exclusion each defeated repair authority. Both direct and fallback
+replay carried approval. A different destination tree still needed a gate
+pass. Zero-test and overlay compile failures blocked, a custom failure
+discriminated, and patch-id survival followed by a revert reopened the
+finding. The two-repository fixture checked both directions of the edge.
+With one approval missing it observed no event or target change in either
+repository. A complete preflight preserved order and both targets advanced.
+Install failure after a successful prefix, unavailable peers, deeper graph
+closure, plan and milestone inheritance, and unreadable Git evidence have
+pure fixtures only.
+
+The [execution channel](evidence/repin/c4ee5de5/results-execution.txt)
+has 62 agreements in 67 named histories. Two differences reflect checkout
+availability and three reflect target movement, the same encoding classes
+as in the decision channel. The [coverage channel](evidence/repin/c4ee5de5/results-coverage.txt)
+has 100 agreements in 102 named histories. The external approval recorded
+beside a local one remains the unsettled C9 basis reading. A fixture with
+an undeclared reviewer supplies an event that the binary refuses at write
+time, an encoding difference. Neither channel skipped a case, failed a
+replay or produced an unclassified disagreement. These runs exercise named
+histories only. No generated or candidate differential rows are claimed.
+
+The two Cabal suites passed 677 model and 102 candidate checks with the
+pinned GHC. The scope executable projection and the sandbox observations
+agree by name and value for every retained row.

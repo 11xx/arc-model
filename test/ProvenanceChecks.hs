@@ -11,6 +11,9 @@ provenanceChecks :: IO [Check]
 provenanceChecks = do
   report <- readFile "REPORT.md"
   readme <- readFile "README.md"
+  let capture = "evidence/repin/" <> take 8 comparisonRevision <> "/"
+  build <- readFile (capture <> "build.txt")
+  pinnedDigest <- readFile (capture <> "binary.sha256")
   let resultLines = takeWhile (/= "## Comparison revision") (lines report)
         <> dropWhile (not . isPrefixOf "#### Results at arc `37b0e72`") (lines report)
       results = unlines resultLines
@@ -36,12 +39,18 @@ provenanceChecks = do
     ] <>
     [ expectTrue "provenance: comparison revision pins the captured source"
         "comparison revision must name the captured master source"
-        (comparisonRevision == "954f23340cec1a7b96130fceb1ec311eb5f5cf9b")
+        (comparisonRevision == "c4ee5de58618bfcecb25728a15b2ae82d33d64c6")
+    , expectTrue "provenance: pin matches clean executable capture"
+        "build identity or executable digest differs from the comparison"
+        (lines build == ["# arc build: " <> comparisonRevision <> " (clean)"]
+          && case lines pinnedDigest of
+            [sha] -> length sha == 64 && sha `isInfixOf` comparison
+            _     -> False)
     , expectTrue "provenance: comparison source and binary identities"
         "comparison source pin must distinguish the captured binary's build"
         (all (`isInfixOf` comparison)
           [ comparisonRevision
-          , "executable has build revision `954f23340cec1a7b96130fceb1ec311eb5f5cf9b`"
+          , "executable has build revision `c4ee5de58618bfcecb25728a15b2ae82d33d64c6`"
           , "source revision"
           , "build revision"
           ])

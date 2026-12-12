@@ -77,6 +77,10 @@ expected grounds = suppressApproval (Set.fromList (concatMap blockersOf grounds)
       RefusedNoApproval                -> ["no-valid-approval"]
       RefusedGates _                   -> ["gates-not-green"]
       RefusedAcceptanceProbes _        -> ["acceptance-probes-not-green"]
+      RefusedLandsWith _               -> ["lands-with"]
+      RefusedSiblingsExcluded _        -> ["siblings-excluded"]
+      RefusedSiblingsUnchanged _       -> ["siblings-unchanged"]
+      RefusedItemsUnproved _           -> ["items-unproved"]
       RefusedHoldActive _              -> ["hold-active"]
       RefusedAuthorityWithheld         -> ["integration-mode"]
       -- refused only at execution, which a check never reaches
@@ -165,10 +169,13 @@ expectedCoverage authorization coverage = PostIntegration
   , basis             = maybe Set.empty slotsOf authorization
   , auditVerdict      = verdictText <$> coverage.verdict
   , openAuditFindings = length coverage.openFindings
-  , owed              = isJust coverage.debt && isNothing coverage.read
+  , owed              = (isJust coverage.debt && isNothing coverage.read)
+      || maybe False (isNothing . snd) coverage.deferredReview
   }
   where
     slotsOf = Set.fromList . \case
+      ReviewedWithFindings {}            -> ["reviewed_with_findings"]
+      ReplayedIdentical {}               -> ["verdict", "replayed-identical"]
       AuthorizedByVerdict _              -> ["verdict"]
       AuthorizedByWaiver _               -> ["debt"]
       AuthorizedByVerdictUnderWaiver _ _ -> ["verdict", "debt"]

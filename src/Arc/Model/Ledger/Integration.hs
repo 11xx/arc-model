@@ -22,6 +22,8 @@ data Authorization = AuthorizedByVerdict EventId
                    | AuthorizedByWaiver DebtId
                    | AuthorizedByVerdictUnderWaiver EventId DebtId
                    | AuthorizedByExternalVerdict EventId
+                   | ReviewedWithFindings EventId [(FindingId, EventId)]
+                   | ReplayedIdentical EventId Revision Revision
   deriving stock (Eq, Ord, Show)
 
 -- | The debt declarations an authorization named.
@@ -31,6 +33,8 @@ authorizationDebts = \case
   AuthorizedByWaiver debt               -> [debt]
   AuthorizedByVerdictUnderWaiver _ debt -> [debt]
   AuthorizedByExternalVerdict _         -> []
+  ReviewedWithFindings {}               -> []
+  ReplayedIdentical {}                  -> []
 
 data IntegrationRecord = IntegrationRecord
   { event            :: !EventId

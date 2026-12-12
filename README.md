@@ -3,10 +3,10 @@
 An independent model of arc's authorization rules, checked against the arc binary.
 
 [arc](https://github.com/11xx/arc) decides whether a change may integrate. It
-checks for an approval bound to the exact patchset, independent review where
-policy asks for it, required gates green at the exact tree, and no open finding
-or hold. A wrong answer here merges unreviewed or failing work, and a test
-suite written beside the implementation shares its blind spots.
+checks the review basis, independent review where policy requires it, gates
+at the exact tree, blocking findings, scope and landing constraints. A wrong
+answer here merges unreviewed or failing work, and a test suite written
+beside the implementation shares its blind spots.
 
 arc-model states the rules on their own terms. [`CONTRACT.md`](CONTRACT.md)
 writes them as numbered clauses, each taken from arc's own documentation — the
@@ -60,6 +60,14 @@ source evidence, with complete known selections and retained provenance.
 `publicationEvidence` answers the local publication tier without requiring a
 change or a review verdict. Selector execution, publication receipts, timing
 measurement, and build preparation remain external effects.
+
+The [scope and review comparison](evidence/repin/c4ee5de5/CAPTURE.md)
+covers elected final rounds, trusted admissions, live deferrals, repair
+limits and identical replay. The model distinguishes the verdict that
+stands from the authority to ship and the audit owed after shipment.
+Coordinated landings check partner closure before local installation.
+Git diffs, ledger admission, review origins and local preflight answers
+are observations supplied to the pure model.
 
 The package also models the candidate protocol — alternative answers to one
 brief, registered, evaluated, selected, and promoted — and the differential's

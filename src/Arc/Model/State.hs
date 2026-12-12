@@ -168,7 +168,7 @@ externalVerdictAt state revision = newest [ e | e <- state.externalVerdicts, e.r
 
 -- C10
 findingResolved :: ChangeState -> FindingId -> Bool
-findingResolved state identifier = any (\d -> d.finding == identifier && d.resolved) state.dispositions
+findingResolved state identifier = maybe False (.resolved) (newest [ d | d <- state.dispositions, d.finding == identifier ])
 
 -- C10
 -- | Open blocking findings from the shipped review, never the audit set.

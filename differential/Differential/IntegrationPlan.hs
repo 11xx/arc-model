@@ -47,6 +47,8 @@ projectPlan coordinates = withObject "integration plan" $ \plan -> do
   verdict <- authorization .:? "verdict_event_id" :: Parser (Maybe String)
   debt <- authorization .:? "audit_debt_event_id" :: Parser (Maybe String)
   external <- authorization .:? "external_verdict"
+  replayed <- authorization .:? "replayed_approval"
+  reviewed <- authorization .:? "reviewed_with_findings"
   pure . PlanView $ object
     [ "target" .= field plan "target"
     , "patchset" .= field plan "approved_patchset_id"
@@ -57,6 +59,10 @@ projectPlan coordinates = withObject "integration plan" $ \plan -> do
     , "merge_commit" .= field plan "merge_commit"
     , "authorization" .= object
         ( [ "verdict" .= named "verdict" "verdicts" verdict | verdict /= Nothing ]
+        <> [ "replay" .= field row "kind" | Just row <- [replayed] ]
+        <> [ "reviewed_with_findings" .= object
+               [ "verdict" .= namedValue "verdict" (ids "verdicts") (field row "verdict") ]
+           | Just row <- [reviewed] ]
         <> [ "debt" .= namedDebt debt | debt /= Nothing ]
         <> [ "external" .= externalView value | Just value <- [external] ] )
     , "gate_evidence" .= Object (KM.map (namedValue "verification" verificationIds) observedEvidence)
@@ -131,6 +137,8 @@ expectedPlan built plan = PlanView $ object
     eventName prefix events event = namedValue prefix (map toJSONId events) (toJSONId event)
     toJSONId (EventId event) = toJSON event
     authorization = object $ case record.authorization of
+      ReviewedWithFindings event _ -> ["reviewed_with_findings" .= object [verdict event]]
+      ReplayedIdentical event _ _ -> [verdict event, "replay" .= ("replayed-identical" :: String)]
       AuthorizedByVerdict event -> [verdict event]
       AuthorizedByWaiver _      -> ["debt" .= ("debt" :: String)]
       AuthorizedByVerdictUnderWaiver event _ -> [verdict event, "debt" .= ("debt" :: String)]
