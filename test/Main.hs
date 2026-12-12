@@ -15,6 +15,7 @@ import ProvenanceChecks ( provenanceChecks )
 import SandboxChecks ( sandboxChecks )
 import ScopeChecks ( scopeChecks, scopeAnswers )
 import PermissionChecks ( permissionChecks, permissionAnswers )
+import SubjectChecks ( subjectChecks, subjectAnswers )
 import Data.Aeson ( encode )
 import Data.ByteString.Lazy.Char8 qualified as Bytes
 import Control.Monad ( when )
@@ -40,6 +41,7 @@ defaultTests = 300
 main :: IO ()
 main = do
   args <- getArgs
+  when ("--subject-answers" `elem` args) (Bytes.putStrLn (encode subjectAnswers) >> exitSuccess)
   when ("--scope-answers" `elem` args) (Bytes.putStrLn (encode scopeAnswers) >> exitSuccess)
   when ("--permission-answers" `elem` args) (Bytes.putStrLn (encode permissionAnswers) >> exitSuccess)
   let seed  = maybe defaultSeed read (optionValue "--seed" args)
@@ -54,7 +56,7 @@ main = do
   coverage        <- coverageCheck seed tests
   sandbox         <- sandboxChecks
   provenance      <- provenanceChecks
-  let checks   = permissionChecks <> scopeChecks <> repinChecks <> repinResults <> fixtureChecks <> gateTierChecks <> debtFixtureChecks <> comparatorChecks <> sandbox <> provenance <> propertyResults <> mutantResults <> [coverage]
+  let checks   = subjectChecks <> permissionChecks <> scopeChecks <> repinChecks <> repinResults <> fixtureChecks <> gateTierChecks <> debtFixtureChecks <> comparatorChecks <> sandbox <> provenance <> propertyResults <> mutantResults <> [coverage]
       failures = filter (not . (.passed)) checks
   mapM_ printCheck checks
   putStrLn ""

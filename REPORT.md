@@ -1184,6 +1184,11 @@ under unsettled design would have to be settled first.
 ## Comparison revision
 
 comparisonRevision names source revision
+3a95421e0a6e88b2c2d51746c67c1e6dc76ba885. The clean comparison
+executable has build revision `3a95421e0a6e88b2c2d51746c67c1e6dc76ba885`.
+Its SHA-256 is `a054e7c6b6fcb4635b38208cad130d1766390b19be1c6b12c680636c645a37fa`.
+The [public comparison](evidence/repin/3a95421e/CAPTURE.md) uses the preceding
+source revision
 480b2a853159d92fc7668bcb42868896d5e514ee. The clean comparison
 executable has build revision `480b2a853159d92fc7668bcb42868896d5e514ee`.
 Its SHA-256 is `ae1099668755ce50fd4924b2f00cc088402daed79395f37653cbee76a731f370`.
@@ -3472,3 +3477,114 @@ Source and destination controls for a single replay step are pure. Further
 open readings include comment-only forks, external approval beside a contest,
 same-head patchset identity, equal-successor classification conflicts and
 whether historical proof requires simultaneous activity of every link.
+
+## Re-pin at 3a95421e
+
+The [public capture](evidence/repin/3a95421e/CAPTURE.md) compares a clean
+executable with 480b2a85. The [guide](evidence/repin/3a95421e/guide.diff)
+and [help](evidence/repin/3a95421e/help.diff) differences cover six topics
+and ten help surfaces. The map, indexes and remaining topics agree.
+
+### Identity and permission
+
+[Identity options](evidence/repin/3a95421e/topics/identity-options.txt)
+assign the model to the represented reviewer for the agent forms they
+describe. The [review rules](evidence/repin/480b2a85/topics/debt-review.txt)
+judge the effective actor and the model independently. C4 consumes the
+ledger's resolved reviewer coordinate, if any, and the implementer slugs.
+The ordinary independence decision already compares these after dropping
+effort. The model has no second input for a recorder model. The recorder
+is the acting identity and supplies the effective actor only in the
+absence of a subject. C18 distinguishes an established actor from a
+declared one. A declared subject cannot establish a missing invoker.
+
+All 14 [dry runs](evidence/repin/3a95421e/subject-results.json) with
+one permission prediction agree. Each verdict recorded successfully.
+The refusals concern its authority to integrate.
+
+- On a direct read, the environment model matched the implementer and
+  refused, or differed and permitted. A plain `agent:impl-model` supplied
+  no model despite its spelling and the recorder's matching environment.
+  Its declared independent actor could approve.
+- A subject declaring the author model at lower effort refused, with or
+  without a session. A distinct reviewer permitted even when recorded by
+  the author or under the author's model. A dotted sessionless coordinate
+  remained a model. Explicit overrides in either direction controlled
+  the decision. An override failed to rescue an empty declared model or
+  effort in two separate write controls. Neither appended an event.
+- A represented contributor could not independently approve under a
+  different model. With the policy off a model match could approve.
+  C22 still distinguishes that permission from independent coverage.
+  A snapshot representing its first declared contributor attributed the
+  model to that contributor. A matching read refused. Snapshot, squash,
+  review, done and rebase help refer represented contributors to the same
+  subject rules (C38). Only snapshot exercised that fallback here.
+
+### Open readings and provenance
+
+**Bare name (C4, unsettled acquisition).** With `--on-behalf-of reader`,
+the event recorded the recorder's `impl-model#high` from the environment.
+Check and dry run refused with 3. With that coordinate the model refuses
+with 3. Without it the model permits with 0. The guide specifies plain
+session IDs and declared agent models. It does not say explicitly whether
+a bare label invokes ordinary resolution or also separates the recorder's
+environment. Both predictions remain beside this fifteenth observation.
+
+**Sessionless override (C4, recorder provenance).** The same sessionless
+subject and recorder environment yielded `recorder_model` on the verdict
+without an override and no such field with `--model other-model#high`.
+The latter approval correctly used the explicit reviewer model. This is
+a discrepancy with the broad reading of the guide's separate recorder
+evidence rule. Whether a recorder model from the environment is still
+established when an explicit flag overrides the subject is unspecified.
+[Schema wording](evidence/repin/3a95421e/topics/schemas.txt) permits the
+field and preserves absent provenance. No cost or retrospective recorder
+value is inferred from the field's absence.
+
+Synthetic sessions have no observed models. Conflicting session
+observations, tie-break elections, assessed clearance, cost attribution,
+receipt ingestion and session discovery remain outside this comparison.
+The replay checks public events, readiness and dry-run selection. It
+does not authenticate identities or execute these approvals.
+
+### Other public changes
+
+- [Verification evidence](evidence/repin/3a95421e/topics/rules-evidence.txt)
+  names the tested revision across a concurrent snapshot. Closure can
+  prevent publication. C14 consumes published evidence. Locking, ref
+  preparation, failure retention and recovery are external.
+- [Cleanup](evidence/repin/3a95421e/topics/cleanup.txt), integrate and fork
+  retire describe recovery after worktree removal fails. These Git effects
+  supply no authorization. [Replica documentation](evidence/repin/3a95421e/topics/replicas.txt)
+  and journal import reject duplicate decoded journal events before writing.
+  Journal transport supplies no verdict or review admission.
+- [Build identity](evidence/repin/3a95421e/topics/identity-basics.txt),
+  env and doctor distinguish reusable invariant builds reporting unknown.
+  The comparison requires the captured clean identity and digest.
+
+### Retained comparisons
+
+The [permission cases](evidence/repin/480b2a85/permission-results.json)
+reproduce 26 agreements and the two unsettled C5 differences in 28 rows.
+On `roots-approved` and `roots-request-first` Arc authorized a verdict
+without debt (0) while the model kept both independent first judgments
+as tips and refused (3). With the approval first and request second both
+refused. No ordering rule follows from these observations. All 47
+[scope cases](evidence/repin/480b2a85/scope-results.json) agree.
+Both JSON outputs reproduce their prior bytes. The offline suites pass
+758 model checks and 102 candidate checks.
+
+All 230 named differential rows reproduce the previous transcripts after
+substituting the comparison revision and normalizing the executable path.
+
+| Channel | Named | Agreed | Classified |
+| --- | ---: | ---: | ---: |
+| [Decision](evidence/repin/480b2a85/results-decision.txt) | 61 | 58 | 3 |
+| [Execution](evidence/repin/480b2a85/results-execution.txt) | 67 | 62 | 5 |
+| [Coverage](evidence/repin/480b2a85/results-coverage.txt) | 102 | 100 | 2 |
+
+The same four target moves (C12), four unavailable probe observations
+(C15/C42) and one undeclared reviewer (C18) are encoding differences.
+External beside local (C9) remains unsettled. There were no skips, replay
+failures or unclassified differences. These runs include no generated,
+check-time or candidate differential cases.

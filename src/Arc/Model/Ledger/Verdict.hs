@@ -35,7 +35,7 @@ data Verdict = Verdict
   , provisional :: !(Maybe String)
   , relation    :: !VerdictRelation
   , supersedes  :: ![EventId]  -- ^ All observed tips replaced by this judgment.
-  , model       :: !(Maybe ModelCoordinate)  -- ^ The model the verdict recorded; absent for a verdict by a person.
+  , model       :: !(Maybe ModelCoordinate)  -- ^ Resolved model of the effective reviewer, absent when unestablished (C4).
   , assessment  :: !(Maybe Assessment)       -- ^ Routing's assessment of the reviewer, bound as an audit's is.
   }
   deriving stock (Eq, Ord, Show)

@@ -20,6 +20,31 @@ extra-source-files:
     evidence/repin/c4ee5de5/binary.sha256
     evidence/repin/480b2a85/build.txt
     evidence/repin/480b2a85/binary.sha256
+    CONTRACT.md
+    evidence/repin/capture.py
+    evidence/repin/c4ee5de5/scope-replay.py
+    evidence/repin/480b2a85/permission-replay.py
+    evidence/repin/480b2a85/permission-results.json
+    evidence/repin/480b2a85/scope-results.json
+    evidence/repin/480b2a85/commands.txt
+    evidence/repin/480b2a85/guide.txt
+    evidence/repin/480b2a85/help.txt
+    evidence/repin/480b2a85/overview.txt
+    evidence/repin/480b2a85/topics.txt
+    evidence/repin/480b2a85/topics/*.txt
+    evidence/repin/480b2a85/results-decision.txt
+    evidence/repin/480b2a85/results-execution.txt
+    evidence/repin/480b2a85/results-coverage.txt
+    evidence/repin/3a95421e/CAPTURE.md
+    evidence/repin/3a95421e/binary.sha256
+    evidence/repin/3a95421e/build.txt
+    evidence/repin/3a95421e/version.txt
+    evidence/repin/3a95421e/guide.diff
+    evidence/repin/3a95421e/help.diff
+    evidence/repin/3a95421e/topics/*.txt
+    evidence/repin/3a95421e/reproduce.sh
+    evidence/repin/3a95421e/subject-replay.py
+    evidence/repin/3a95421e/subject-results.json
 homepage:           https://github.com/11xx/arc-model
 bug-reports:        https://github.com/11xx/arc-model/issues
 
@@ -159,6 +184,7 @@ test-suite spec
     , SandboxChecks
     , ScopeChecks
     , PermissionChecks
+    , SubjectChecks
   build-depends:
       arc-model
     , arc-model:scenarios

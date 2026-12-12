@@ -1,0 +1,76 @@
+--- 480b2a85/guide.txt
++++ 3a95421e/guide.txt
+@@ -26,3 +26,4 @@
+-  report unknown. `arc --version` prints the release version alone on its
+-  first line and `build: <commit> (clean|dirty)`, or `build: unknown`, on its
+-  second; `-V` prints the release line alone.
++  and Arc's reusable invariant builds report unknown. `arc --version`
++  prints the release version alone on its first line and either
++  `build: <commit> (clean|dirty)` or `build: unknown` on its second.
++  `-V` prints the release line alone.
+@@ -37 +38,2 @@
+-  `arc log` show the model evidence.
++  `arc log` show the model evidence. See `arc guide identity-options` for
++  delegated writes.
+@@ -2315,0 +2318,12 @@
++  If Git fails to remove a worktree, integration skips branch deletion.
++  `fork retire` fails with the marker unchanged. Both report the prior branch
++  tip and checkout HEAD. Git may have removed files even when the worktree
++  is still registered. An unregistered residue is the original directory
++  without its registration, possibly with a stale .git file. Preserve its
++  remaining files. Only a confirmed residue with unchanged history gets a
++  recovery command. It checks directory identity, absence of the original
++  administrative path and the branch tip, then creates a detached checkout
++  at the prior HEAD in a new sibling directory ending in .arc-recovered.
++  It leaves the residue in place. Missing or conflicting evidence means the
++  state is unknown. Inspect the path and Git inventory before acting.
++
+@@ -2662,0 +2677,2 @@
++  Import refuses duplicate events within a bundle before writing anything.
++  See `arc journal import --help` for how events are compared.
+@@ -5627,2 +5643,11 @@
+-    Verification replays its candidate event before appending or pinning
+-    its tree, refusing evidence that would make the change unreadable.
++    Verification replays its candidate evidence before preparing pins and
++    again under the change and repository events locks before appending.
++    Git resolves the tested revision and pins the tree and destination
++    outside those locks. A change closed during preparation refuses the
++    append. Each result names the tested revision even if another snapshot
++    arrived during preparation.
++    Each attempt prepares its own refs. A failed tree pin leaves local
++    provenance unknown. A failed destination pin omits the destination.
++    After publication, a failed ref transfer leaves the preparation pin
++    holding the evidence. An uncertain publication keeps its pins and
++    reports the event ID for inspection with `arc show` before retrying.
+@@ -8692,4 +8717,3 @@
+-  Imports accept `arc-bundle/5` and `arc-replica-bundle/2` alongside
+-  current export formats. Journal imports accept
+-  `arc-journal-bundle/1`.
+-  Their absent model provenance stays absent.
++  Imports also accept `arc-bundle/5`, `arc-replica-bundle/2` and
++  `arc-journal-bundle/1`. Absent model provenance stays absent.
++  Ledger events and `arc-state/3` may carry `recorder_model`.
+@@ -8885,6 +8909,17 @@
+-    Subject a lead runs delegated ceremony for; recorded beside the
+-    invoker. A write refuses a placeholder or a harness:model form carrying
+-    one. A session subject may declare harness:id:model[#effort]; an empty
+-    declared model or effort refuses even with --model. Recording another
+-    session's review, add --model with that session's model: the event's
+-    model is what arc judges independence from
++    Subject represented by the recorder. A write refuses a placeholder
++    or a harness:model form carrying one. A plain harness:id identifies
++    a session when both parts use only ASCII letters, digits, hyphens
++    and underscores. Use harness:id:model[#effort] to declare its model.
++    With a plain harness and a portable model outside the plain id syntax,
++    harness:model[#effort] declares a model without a session, e.g.
++    agent:worker.7 or agent:worker#high. An empty declared model or
++    effort refuses even with --model.
++
++    --model outranks either subject declaration. Each declaration records
++    model_source as flag. ARC_MODEL describes the recorder. Only the
++    subject's own session can supply an observation or disagreement for
++    its model. The event keeps the recorder's session evidence. For a
++    sessionless model declaration, the ledger keeps an established
++    recorder model separately. The patchset's recorder and cost rows
++    use that evidence. Review independence uses the represented model
++    and any conflicting observation.

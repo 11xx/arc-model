@@ -211,6 +211,27 @@ recorded beside an `--on-behalf-of` subject; its integrator is the actor of
 Planning, orchestrating, and integrating somebody else's work are not
 authorship.
 
+The review model belongs to the effective reviewer. On an ordinary write
+the acting identity supplies the model by declaration or session
+observation (C18). For the represented agent forms below, `ARC_MODEL`
+describes the recorder. A plain `harness:id` names a session alone
+when both parts use only ASCII letters, digits, hyphens and underscores.
+A subject can declare its model as
+`harness:id:model[#effort]` or, with a plain harness and a portable
+coordinate outside the plain id syntax, as `harness:model[#effort]`
+without a session. An explicit `--model` takes precedence over either
+declaration. These declarations have source `flag`. An empty declared
+model or effort invalidates the write even with an override.
+
+Only the subject's own session can supply an observed reviewer model
+or a disagreement (C40). In the absence of a declaration or observation
+a represented session has no model to compare. The recorder's session
+evidence stays on the event. For a sessionless model declaration an
+established recorder model is separate evidence for recorder attribution
+and costs. It supplies neither an author nor a reviewer model by itself.
+The same subject rules apply to a contributor represented by snapshot
+under C38.
+
 A change has one danger scope. It is *inside* the danger gate when it
 touches a path either policy file declares dangerous, was raised with
 `arc begin --dangerous`, or its danger could not be determined. It is
@@ -255,8 +276,8 @@ never clears, which is a clearance rule rather than an approval refusal.
 The reviewing model is a second identity, read from the ledger. Where
 self-approval is forbidden the gate rejects such an approval "as it rejects
 a contributor match"; where it is not, the verdict is recorded and counts
-under C4's reading (ii) and shows only "that a review happened and not that
-it was independent", so it is not an independent read for coverage (C22). A
+and shows only "that a review happened and not that it was independent",
+so it is not an independent read for coverage (C22). A
 read under the model the ledger records for the implementer, at any effort,
 leaves the debt owed regardless of `forbid_self_approval`; that policy
 governs approval authority rather than independent coverage. `Planned-by`
@@ -265,8 +286,21 @@ recorded as the auditor's dirty context for routing, and arc computes no
 score. Integrating somebody else's work is not contributing to it. A
 `changes-requested` verdict is never refused for its model.
 
-**Source.** arc guide debt-review states ledger authorship, contributor
-fallback, inert planning/orchestration/integration roles and ordinary
+Settled on the represented session and model declarations above. Unsettled
+on a bare name such as `--on-behalf-of reader` with no model declaration
+for that subject. The recorder-only rule for `ARC_MODEL` can extend to
+every represented author, leaving this reader without a model. Alternatively
+it can apply only to the documented agent forms, leaving ordinary event
+model resolution in force for a bare name. The model takes a resolved
+coordinate as input. Both inputs have witnesses, with no preference for
+either acquisition rule.
+
+**Source.** `arc guide identity-options` and `identity-basics` distinguish
+acting and represented identities. `arc guide cost-identity` specifies
+the session fallback. `arc guide schemas` permits `recorder_model`
+on ledger events and `arc-state/3`. Snapshot help applies these rules to
+represented contributors. `arc guide debt-review` states ledger authorship,
+contributor fallback, inert planning/orchestration/integration roles and ordinary
 model-match independence, and when independence is required: "Under
 `forbid_self_approval`, a change touching a declared path needs a verdict
 from somebody other than its author. Elsewhere authorship refuses no
@@ -282,6 +316,11 @@ comparison is not a claim that assessed ladders have no alias registry.
 
 **Realized by.** `effectiveActor`, `effectiveContributors`,
 `independenceOwed`, `authorizationFor`, `implementerModelMatch`.
+`Verdict.actor` is the recorder and `Verdict.onBehalfOf` the optional
+subject. `Verdict.model` is the resolved review coordinate or its absence.
+`Patchset.implementerModels` contains the recorded author slugs. Parsing
+subject syntax, resolving session evidence, checking declarations and
+accounting for recorder costs are outside the model.
 
 ### C5. Approval validity
 
@@ -705,6 +744,13 @@ unscoped declaration. With an older pass at tree A and a newer run
 at tree B, evaluated at A, the run at B says nothing: the answer comes from
 the records at A.
 
+A result names the tested revision even when a later snapshot arrives
+during preparation. Closure during preparation refuses the append.
+Verification checks the candidate before preparing pins and again under
+the event locks. Acquisition, ref transfer, retention after uncertain
+publication and recovery are external to this decision. The model reads
+published results (`arc guide rules-evidence`).
+
 Among several records under the key, the newest decides: a later failing,
 dirty, or unreadable run replaces an earlier pass. A record at the
 evaluated tree that carries no environment, for a gate that declares a
@@ -837,8 +883,8 @@ The model reads (ii). Both readings refuse and record nothing.
 Placeholder identities, malformed supplied agent coordinates and a
 `harness:session` actor with an empty session are refused by the write's
 identity validation (`arc guide identity-basics`: "An actor written as
-harness:session requires a nonempty session"). `arc env` leaves `ARC_MODEL`
-and `ARC_ACTOR` unset so an inferred session cannot silently satisfy
+harness:session requires a nonempty session"). `arc env` unsets `ARC_MODEL`
+and leaves `ARC_ACTOR` untouched so an inferred session cannot silently satisfy
 declared-actor or independent-review policies; `antigravity` is a supported
 harness beside `claude`, `codex`, `opencode`, and `pi` (`arc guide
 identity-sessions`). The model's actor observation

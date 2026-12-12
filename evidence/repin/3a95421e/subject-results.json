@@ -1,0 +1,245 @@
+{
+  "approvals": [
+    {
+      "case": "direct-author-model",
+      "actor": "recorder",
+      "subject": null,
+      "environment": "impl-model#high",
+      "override": null,
+      "recorded": "impl-model#high",
+      "source": "env",
+      "recorder_model": null,
+      "predictions": {
+        "ordinary-match": 3
+      },
+      "dry_run": 3,
+      "agree": true
+    },
+    {
+      "case": "direct-other-model",
+      "actor": "recorder",
+      "subject": null,
+      "environment": "other-model#high",
+      "override": null,
+      "recorded": "other-model#high",
+      "source": "env",
+      "recorder_model": null,
+      "predictions": {
+        "ordinary-distinct": 0
+      },
+      "dry_run": 0,
+      "agree": true
+    },
+    {
+      "case": "plain-session",
+      "actor": "recorder",
+      "subject": "agent:impl-model",
+      "environment": "impl-model#high",
+      "override": null,
+      "recorded": null,
+      "source": null,
+      "recorder_model": null,
+      "predictions": {
+        "session-absent": 0
+      },
+      "dry_run": 0,
+      "agree": true
+    },
+    {
+      "case": "session-author-model",
+      "actor": "recorder",
+      "subject": "agent:reader:impl-model#low",
+      "environment": "clerk-model#medium",
+      "override": null,
+      "recorded": "impl-model#low",
+      "source": "flag",
+      "recorder_model": null,
+      "predictions": {
+        "represented-match": 3
+      },
+      "dry_run": 3,
+      "agree": true
+    },
+    {
+      "case": "session-distinct",
+      "actor": "recorder",
+      "subject": "agent:reader:other-model#high",
+      "environment": "impl-model#high",
+      "override": null,
+      "recorded": "other-model#high",
+      "source": "flag",
+      "recorder_model": null,
+      "predictions": {
+        "represented-distinct": 0
+      },
+      "dry_run": 0,
+      "agree": true
+    },
+    {
+      "case": "sessionless-author-model",
+      "actor": "recorder",
+      "subject": "agent:impl-model#low",
+      "environment": "clerk-model#medium",
+      "override": null,
+      "recorded": "impl-model#low",
+      "source": "flag",
+      "recorder_model": "clerk-model#medium",
+      "predictions": {
+        "represented-match": 3
+      },
+      "dry_run": 3,
+      "agree": true
+    },
+    {
+      "case": "sessionless-distinct",
+      "actor": "recorder",
+      "subject": "agent:other-model#high",
+      "environment": "impl-model#high",
+      "override": null,
+      "recorded": "other-model#high",
+      "source": "flag",
+      "recorder_model": "impl-model#high",
+      "predictions": {
+        "represented-distinct": 0
+      },
+      "dry_run": 0,
+      "agree": true
+    },
+    {
+      "case": "sessionless-dot",
+      "actor": "recorder",
+      "subject": "agent:worker.7",
+      "environment": "impl-model#high",
+      "override": null,
+      "recorded": "worker.7",
+      "source": "flag",
+      "recorder_model": "impl-model#high",
+      "predictions": {
+        "represented-dotted": 0
+      },
+      "dry_run": 0,
+      "agree": true
+    },
+    {
+      "case": "override-to-author",
+      "actor": "recorder",
+      "subject": "agent:reader:other-model#high",
+      "environment": "clerk-model#medium",
+      "override": "impl-model#low",
+      "recorded": "impl-model#low",
+      "source": "flag",
+      "recorder_model": null,
+      "predictions": {
+        "represented-match": 3
+      },
+      "dry_run": 3,
+      "agree": true
+    },
+    {
+      "case": "override-to-other",
+      "actor": "recorder",
+      "subject": "agent:impl-model#low",
+      "environment": "clerk-model#medium",
+      "override": "other-model#high",
+      "recorded": "other-model#high",
+      "source": "flag",
+      "recorder_model": null,
+      "predictions": {
+        "represented-distinct": 0
+      },
+      "dry_run": 0,
+      "provenance": "C4: recorder model absent with explicit override",
+      "agree": true
+    },
+    {
+      "case": "author-records",
+      "actor": "author",
+      "subject": "agent:other-model#high",
+      "environment": "impl-model#high",
+      "override": null,
+      "recorded": "other-model#high",
+      "source": "flag",
+      "recorder_model": "impl-model#high",
+      "predictions": {
+        "author-records": 0
+      },
+      "dry_run": 0,
+      "agree": true
+    },
+    {
+      "case": "author-reviews",
+      "actor": "recorder",
+      "subject": "author",
+      "environment": "clerk-model#medium",
+      "override": "other-model#high",
+      "recorded": "other-model#high",
+      "source": "flag",
+      "recorder_model": null,
+      "predictions": {
+        "author-reviews": 3
+      },
+      "dry_run": 3,
+      "agree": true
+    },
+    {
+      "case": "policy-off",
+      "actor": "recorder",
+      "subject": "agent:impl-model#low",
+      "environment": "clerk-model#medium",
+      "override": null,
+      "recorded": "impl-model#low",
+      "source": "flag",
+      "recorder_model": "clerk-model#medium",
+      "predictions": {
+        "policy-off": 0
+      },
+      "dry_run": 0,
+      "agree": true
+    },
+    {
+      "case": "represented-contributor",
+      "actor": "recorder",
+      "subject": "agent:reader:impl-model#low",
+      "environment": "clerk-model#medium",
+      "override": null,
+      "recorded": "impl-model#low",
+      "source": "flag",
+      "recorder_model": null,
+      "predictions": {
+        "represented-match": 3
+      },
+      "dry_run": 3,
+      "agree": true
+    },
+    {
+      "case": "bare-name",
+      "actor": "recorder",
+      "subject": "reader",
+      "environment": "impl-model#high",
+      "override": null,
+      "recorded": "impl-model#high",
+      "source": "env",
+      "recorder_model": null,
+      "predictions": {
+        "name-absent": 0,
+        "name-env": 3
+      },
+      "dry_run": 3,
+      "classification": "C4: bare name, unresolved model acquisition"
+    }
+  ],
+  "invalid": [
+    {
+      "subject": "agent:reader:",
+      "override": "other-model#high",
+      "refused": 1,
+      "events_added": 0
+    },
+    {
+      "subject": "agent:reader:impl-model#",
+      "override": "other-model#high",
+      "refused": 1,
+      "events_added": 0
+    }
+  ]
+}

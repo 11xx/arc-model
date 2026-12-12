@@ -38,8 +38,12 @@ selected approval and gate evidence, declarations, policy and danger scope.
 Authorship comes from the ledger, never from commit trailers: a reviewing
 model counts as a second identity beside the actor, and a read under the
 model the ledger records for the implementer is not independent of the work.
-A debt
-declared as `ineligible-review` is cleared only by an audit, or a verdict on
+The [represented reviewer comparison](evidence/repin/3a95421e/CAPTURE.md)
+checks which model reaches that decision. The pure model takes the resolved
+review coordinate as input. A recorder's separate model carries no review
+authority.
+
+A debt declared as `ineligible-review` is cleared only by an audit, or a verdict on
 the shipped patchset, whose own routing assessment is eligible, bound to its
 reader and covering the `Implemented-by` projection of the shipped range, and
 a debt stands as declared, owed, discharged, or retired (when a guarded

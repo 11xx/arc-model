@@ -13,6 +13,7 @@ provenanceChecks = do
   readme <- readFile "README.md"
   let capture = "evidence/repin/" <> take 8 comparisonRevision <> "/"
   build <- readFile (capture <> "build.txt")
+  version <- readFile (capture <> "version.txt")
   pinnedDigest <- readFile (capture <> "binary.sha256")
   let resultLines = takeWhile (/= "## Comparison revision") (lines report)
         <> dropWhile (not . isPrefixOf "#### Results at arc `37b0e72`") (lines report)
@@ -39,18 +40,25 @@ provenanceChecks = do
     ] <>
     [ expectTrue "provenance: comparison revision pins the captured source"
         "comparison revision must name the captured master source"
-        (comparisonRevision == "480b2a853159d92fc7668bcb42868896d5e514ee")
+        (comparisonRevision == "3a95421e0a6e88b2c2d51746c67c1e6dc76ba885")
     , expectTrue "provenance: pin matches clean executable capture"
         "build identity or executable digest differs from the comparison"
         (lines build == ["# arc build: " <> comparisonRevision <> " (clean)"]
-          && case lines pinnedDigest of
-            [sha] -> length sha == 64 && sha `isInfixOf` comparison
-            _     -> False)
+          && lines version == ["arc 2026.9.29", "build: " <> comparisonRevision <> " (clean)"]
+          && lines pinnedDigest == ["a054e7c6b6fcb4635b38208cad130d1766390b19be1c6b12c680636c645a37fa"]
+          && ("Its SHA-256 is `" <> take 64 pinnedDigest <> "`") `isInfixOf` comparison)
+    , expectTrue "provenance: preceding permission comparison"
+        "the prior source, executable and permission capture must remain identifiable"
+        (all (`isInfixOf` comparison)
+          [ "480b2a853159d92fc7668bcb42868896d5e514ee"
+          , "ae1099668755ce50fd4924b2f00cc088402daed79395f37653cbee76a731f370"
+          , "evidence/repin/480b2a85/CAPTURE.md"
+          ])
     , expectTrue "provenance: comparison source and binary identities"
         "comparison source pin must distinguish the captured binary's build"
         (all (`isInfixOf` comparison)
           [ comparisonRevision
-          , "executable has build revision `480b2a853159d92fc7668bcb42868896d5e514ee`"
+          , "executable has build revision `3a95421e0a6e88b2c2d51746c67c1e6dc76ba885`"
           , "source revision"
           , "build revision"
           ])
