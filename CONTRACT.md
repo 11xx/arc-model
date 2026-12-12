@@ -38,7 +38,7 @@ here reads it as a patchset like any other. Git effects, durability,
 locking, forks, queues, and the other items `REPORT.md` lists under "Known
 unsupported semantics" are outside the contract too.
 
-C31 to C50 also state documented authorization requirements whose clocks,
+C31 to C51 also state documented authorization requirements whose clocks,
 host administration, kernel confinement, retained Git objects, commit bytes
 or richer review records the pure model cannot observe. Each clause
 distinguishes its modeled decision from its unrealized protocol or external
@@ -51,7 +51,7 @@ are outside the contract, with their documentation's refusals ("Refusals
 happen before any ref move"; `--include-shared` "grants permission without
 changing the default range"; a `refs/arc/keep` pin "follows the successor").
 What a rewrite means for an approval, a waiver and a patchset is not outside:
-C1, C5 and C6 state it.
+C1, C5, C6, C39 and C51 state it.
 
 Replicas bring three rules of their own: which imported reviews count
 (C24), what a replica without authority may prepare (C25), and how the
@@ -94,8 +94,7 @@ A snapshot after a rewrite that invalidates approval records a fresh
 patchset even when the mapped head already equals the branch; it grants no
 approval. An implicit verdict refuses while the approved and mapped heads
 differ; an explicit historical patchset verdict can be recorded and stays
-stale. C39 also permits complete role-addition approval carry. The model has no rewrite map, so its fresh patchset identity states
-the authorization boundary without the mapped-head recording protocol.
+stale. C39 also permits complete role-addition approval carry. C51 projects the review head. Recording the new snapshot is external.
 Recording a patchset while another actor holds a live claim on the change
 requires declared contributors or `--solo`; that is a condition on
 recording a patchset, not on authorizing one, and the model's ledger holds
@@ -117,7 +116,7 @@ declaration requirement; C38 states the complete acquisition rule.
 ### C2. The observed head
 
 **Rule.** An integration is refused unless the branch head observed when
-the question is asked equals the latest patchset's head: any new commit
+the question is asked equals the latest patchset's current review head (C51). An unrelated commit
 invalidates what was decided about the old head. A change whose branch is
 gone has no head, and is refused on that ground rather than compared with
 anything.
@@ -287,8 +286,12 @@ comparison is not a claim that assessed ladders have no alias registry.
 **Rule.** At most one verdict governs a change: the tip of the verdict
 chain, where a verdict supersedes the tips it observed or corroborates one
 without replacing it. Two tips that nothing supersedes leave the chain
-contested: no verdict is authoritative, and the change is refused as
-contested rather than as unreviewed. An approval authorizes only when it
+contested. No verdict is authoritative. C8 decides whether debt may
+supply the missing approval. A superseding verdict consumes exactly its
+observed tips, including several at once. Corroboration supports the
+observed judgment without joining the tips. With no standing verdict
+the relation is ignored. Neither chronology nor a later corroboration
+resolves a fork. An approval authorizes only when it
 governs, binds to the latest patchset, and the head has not moved (C2). A
 provisional approval gates exactly like any other. An approval bound to an
 earlier patchset is stale unless C48 establishes identical replay.
@@ -305,28 +308,9 @@ guide and `--help` neither describe nor rule out.
 
 The model reads (i). After a rewrite that invalidates approval, a fresh snapshot and a verdict
 on that patchset are required; a snapshot alone approves nothing.
-An approval after a recorded history rewrite follows
-the rewrite only when the successor differs from the approved head in nothing
-but its signature, as judged when the mapping was recorded or imported, and
-any other successor leaves it stale. What happens to the approval of a
-change that has already closed is not stated. The model records no rewrite,
-so rewrites are unsupported.
-
-What the documentation states of a rewrite is the boundary the model keeps:
-"An approval follows a recorded rewrite only when the successor differs from
-the approved head in nothing but its signature"; "Snapshot records a new
-patchset whenever the latest patchset's approved head differs from the
-current branch head, even when its mapped head matches. Earlier verdicts
-remain bound to their own patchsets and stay stale for the rewritten head; a
-snapshot or rewrite grants no approval." A content or trailer rewrite keeps
-"the open patchset's approval anchor; a fresh snapshot binds the successor".
-Status and check "direct the caller to snapshot, and an implicit verdict on
-the latest patchset refuses before recording anything"; an explicit
-`--patchset` judgment "may record historical work, retaining that patchset's
-review head and its stale coverage". In the model's terms the fresh patchset
-is a patchset like any other: a verdict or waiver recorded before the rewrite
-binds an earlier patchset (C1, C6), so it covers nothing of the new one, and
-a verdict on the fresh patchset can.
+C39 and C51 govern the approval anchor and the admission of each link.
+An explicit historical verdict remains historical. The obligations recorded
+on a closed change are distinct from its current rewrite projection.
 
 **Source.** The guide, "Review coverage and debt" (the
 verdict chain, contested verdicts, provisional verdicts, "the patchset's
@@ -372,7 +356,7 @@ A waiver follows signature-only and complete role-addition rewrites
 (C39). Any other message or content rewrite leaves it stale even when the mapped head equals the branch:
 a fresh snapshot and debt declaration are required. Equivalent declarations
 reuse the obligation and confirm its backing publication; that changes no
-waiver scope. Rewrites and publication durability are outside the model.
+waiver scope. C51 covers rewrite authority. Publication durability is external.
 
 **Source.** The guide, "Review coverage and debt" (the
 debt "can stand in for an absent verdict or rescue a self-approval rejected
@@ -400,8 +384,7 @@ refused `arc integrate --debt` keeps the debt it declared").
 
 **Rule.** For a given patchset, only debts declared for that exact patchset
 are considered. A debt declared for any other patchset is ignored, however
-recent. If at least one debt is bound to the patchset, the patchset is
-waived.
+recent. If at least one debt is bound to the patchset with waiver authority, the waiver is available subject to C8.
 
 **Status.** Settled for whether a waiver applies. Unsettled for which debt
 the recorded basis names when several are bound to the one patchset:
@@ -418,22 +401,37 @@ waiver binds to the exact patchset head declared).
 
 **Realized by.** `newestWaiver`, `debtsForPatchset`.
 
-### C8. A refusing verdict is not waivable
+### C8. Standing refusal and ordinary review debt
 
-**Rule.** A governing changes-requested or comment-only verdict on the
-current patchset refuses the integration outside C46, and no debt clears it: a debt
-records a missing review, and a refusal is a review that was given. A
-refusal bound to an earlier patchset does not refuse the current one; the
-new patchset is what answers it.
+**Rule.** Choose the eligible graph under C24 first. Any standing change
+request on the current patchset bars ordinary debt, including in a fork
+and whether the declaration predates the refusal, is planned or is recorded
+during execution. A contest has no governing verdict for C46. Debt remains
+available for a fork of approvals. It supplies the basis itself and confers
+no verdict credit. Without it the fork is contested. Superseded requests
+and requests on other patchsets cannot veto debt on this patchset. Active
+findings, external refusals and every other independent guard still apply.
+An imported debt with only debt-input authority remains an obligation and
+supplies no waiver. Guard decisions and their invalidation, withdrawn or
+superseded journal answers, correction evidence and contribution role
+withdrawals have no integration authority. They cannot withdraw a verdict,
+release a finding or discharge a debt.
 
-**Status.** Settled.
+**Status.** Settled for change requests and approval-only forks. The pin
+expressly protects change requests but does not settle whether a current
+comment-only verdict bars debt or merely leaves approval missing. The model
+retains the refusal reading, including in a fork. For an external approval
+beside a contested graph the model requires separate debt or resolution of
+the fork. The alternative allows external approval alone wherever C9 would
+otherwise permit it. No general withdrawal of a review verdict is specified.
 
-**Source.** The guide, "Review coverage and debt" ("A
-current `changes-requested` or `comment-only` verdict is its own next action
-and offers no debt route: a waiver records a missing review, not a way past
-a refusal"); `arc integrate --help`, `--debt`.
+**Source.** Guide debt-obligations, debt-review, replicas, repair, settlement,
+rules-runs and debt-recovery. Help for integrate --debt, review --relation,
+debt, guard-decision, roles and journal retract.
 
-**Realized by.** `authorizationFor`, `reviewObligation`.
+**Realized by.** `activeVerdicts`, `eligibleState`, `contestedRefusal`,
+`authorizationFor`, `reviewObligation`, `planDeclaring` and `executeDeclaring`.
+Non-authorizing intent and journal records are outside the decision inputs.
 
 ### C9. External verdicts
 
@@ -459,24 +457,23 @@ reads it. That a uniform repository has no dangerous path for this rule,
 so its external approval counts alone unless independence is owed, is the
 ruling's amendment; the guide's text does not decide it. Unsettled:
 
-- *An external change request beside a local approval or a waiver.* The
-  documentation says an external verdict gates, and that a change request
-  can carry findings; it does not say whether a change request stands over a
-  local approval or a waiver. (i) It stands over both, as a refusal. (ii) It
-  gates only through the findings it carries. The model reads (i) and
-  carries no external findings.
-- *Several external verdicts about one revision.* (i) The newest governs.
-  (ii) Any refusal among them stands. The model reads (i).
 - *The basis where a local and an external approval both stand.* (i) The
   basis names the local verdict alone. (ii) It names both. The model reads
   (i).
 - *An external verdict after a recorded rewrite.* (i) Its revision follows
   the rewrite, as other recorded revisions do (the guide, "History
   rewrites": "every derived reading follows them forward"). (ii) It names
-  the old revision and stops matching. Rewrites are unsupported in the
-  model.
+  the old revision and stops matching. External decision coordinates are
+  supplied by the caller in the decision view. The model uses exact equality.
 
-**Source.** The guide, "Review coverage and debt" (an
+For one open change the latest eligible external refusal at the final head
+blocks approval and debt. A refusal only at the original head bars reliance
+on its read for repair or identical replay. An independent waiver on a
+distinct final head remains available. Check each replay step. A composed
+landing has a separate member rule (C41).
+
+**Source.** Guide repair (external refusals on replay and repair),
+change-landing and debt-review (an
 external decision is recorded "beside, never as, a verdict arc witnessed";
 an approval "gates only the revision it names and never alone on a
 dangerous path"; it "never supersedes a local refusal"; "A change request
@@ -1858,20 +1855,19 @@ exported change or its repository events; on import and `arc accept`, an
 incoming rewrite contradicting a locally held rewrite is skipped with a warning
 when unrelated to the imported change, while relevant or intra-bundle
 contradictions refuse. Pending acceptance signing still requires
-signature-only. A withdrawn-only proof is set aside on the withdrawing replica
-and refuses import elsewhere.
+signature-only. C51 determines whether a proof is usable, set aside or refused.
 
 **Status.** Settled.
 
 **Source.** `arc guide rewrites-evidence` ("An approval, declared debt waiver,
-commit-bound gate pass, and matching budget raise follow a recorded rewrite in
-two cases"), `arc guide rules-evidence`, `arc guide gate-raises`, `arc guide
+commit-bound gate pass, and matching budget raise follow an admitted rewrite
+in two cases"), `arc guide rules-evidence`, `arc guide gate-raises`, `arc guide
 change-bundles`, `arc history rewrite --help`, `arc rewrite trailers --help`,
 `arc guide debt-obligations`.
 
-**Realized by.** Nothing: the model has no rewrite maps or commit bytes. C1,
-C5 and C6 consume already resolved patchset/approval facts; neither gate nor
-raise carry is inferred from tree equality beyond C14's tree-bound evidence.
+**Realized by.** C51 uses receiver classifications. Commit bytes, import
+transactions, parent classification, extent comparison, gate and raise
+transport are external. Tree evidence is judged under C14.
 
 ### C40. Review clearance, extents and receipts
 
@@ -1958,8 +1954,14 @@ parent. By default (`[trailers] auto = true`), each landed layer stamps its own
 applicable missing projected role trailers bottom-to-top onto its commits while
 preserving trees and respecting `commit.gpgsign`, unless `--no-trailers` or
 `[trailers] auto = false`. Conflict abandons with nothing closed. Each keeps its own approval,
-policy and obligations; replay beyond an approved base without C48 identity needs debt, derived as
-replayed-unread, never declared/imported as a declaration. Only an audit of
+policy and obligations. A refusal on an open member's recorded head blocks
+even with explicit debt. A member on its recorded parent owes no replay
+debt. For approved replay onto another parent, explicit landing debt elects
+derived replayed-unread even for identical edits. Without that election C48
+identity is required. An uncovered member uses ordinary debt rules. A
+final-round member must rebase and qualify again before changing parents.
+Preview and dry run confer no permission. Replayed-unread cannot be
+declared or imported as a declaration. Only an audit of
 what landed discharges that kind. Members cannot pool raises.
 
 The suite runs once at the final content, using every member's strictest
@@ -2219,12 +2221,9 @@ guarded integration on this basis derives findings-deferred, including when
 every blocker was resolved. An eligible audit of the shipped work can clear
 that obligation. It neither changes the basis nor completes a deferred task.
 
-**Status.** Settled except for the following readings. An external refusal
-might apply only at the shipping head (C9), or also defeat reliance on a
-request at the reviewed head. The model checks both for this route. A
-mid-change count with only a plan, opening or milestone declaration might
-affect routing alone or replace the existing election. The model preserves
-opt-in and replaces an existing threshold. Eligibility beyond C24 is supplied
+**Status.** Settled for C9 and the threshold. A mid-change count replaces
+a count from any of the four sources. Without an election it changes
+routing alone. Eligibility beyond C24 is supplied
 as an observation. Ordinary dispositions releasing blockers without resolving
 or deferring them do not qualify.
 
@@ -2271,19 +2270,17 @@ exit-codes. Help for brief, begin, milestone start and check.
 
 ### C48. Carrying an approval
 
-**Rule.** An eligible local approval can carry in an Arc replay with unchanged
-brief, authorship and complete path-to-edit map (old and new object and mode).
+**Rule.** An eligible non-provisional local approval can carry in an Arc
+replay with unchanged brief, authorship and a nonempty identical path-to-edit map (old and new object and mode).
 A successful fallback within the invocation additionally requires equal
 ordered linear commit edits. Attribution overrides, external continuations
 and changed edits do not carry. Record the approving verdict and both bases.
 The destination still owes its own tree's gates. In a guarded composed
 landing apply the same edit test, subject to C41's gate union.
 
-**Status.** Unsettled for composed landings. The change-landing guide permits
-identical carry, while land help requires debt whenever an approval read
-another base. The model uses the guide. The model conservatively checks an
-external refusal at the source as well as the destination when relying on
-the source read (the C46 ambiguity).
+**Status.** Settled. C9 applies at each source and destination and C41
+governs explicit landing debt. The model consumes one replay step at a
+time. The caller must establish every intermediate step.
 
 **Source.** Guide repair, change-integration, change-landing and debt-review.
 Help for rebase and land.
@@ -2335,3 +2332,47 @@ for verify and resolve.
 
 **Realized by.** `baselineResult`, `probeRefusals`, `eligibleState` and
 `gateEvidence`. Preview and overlay execution are differential checks.
+
+### C51. Rewrite permission and evidence identity
+
+**Rule.** A held repository assertion contains a map of recorded revisions
+to successors or drops. A withdrawal must name a held assertion, even when
+either event has no authority. Local recording qualifies at that store.
+An imported assertion or withdrawal needs its own rewrite admission bound
+to that event's scope, origin and canonical bytes. Claimed local origin,
+later enrollment, duplicate delivery and an unrelated receipt confer none.
+A qualifying withdrawal removes just the named assertion. Neither a held
+but unadmitted assertion nor its cancellation can strand a reference.
+
+Use the current active admitted graph even for historical change reads.
+Contradictory active maps prevent projection. Follow directed links from
+the original revision. No move leaves it current (resolve exit 2). A drop
+has no successor (exit 3). Each step of approval and waiver carry needs
+C39 proof. A non-preserving link breaks carry even when the branch matches
+the mapped head. No rewrite grants a review. Recorded history is immutable.
+
+A falsification reference can name the original failure revision or an
+exact successor on its active path. Convergence on a shared descendant
+proves nothing. If only a withdrawn admitted path supports the reference,
+set it aside on both local reading and import. It contributes nothing.
+Without either path refuse the rewritten reference. Reassertion of the
+actual map can restore proof. The same loss of proof sets aside a legacy
+after-integration receipt naming a successor. Falsification is advisory.
+
+**Status.** Settled for well-formed maps. The model rejects cycles and
+uses the weaker carry if equal successors have inconsistent classifications.
+The docs do not define such inputs. A historical path may combine withdrawn
+and active links in the model. Whether all those links had to be active
+simultaneously is unspecified.
+
+**Source.** Guide replicas, rewrites-evidence, rewrites-operations,
+change-bundles, rules-evidence and change-integration. Help for history
+resolve, history withdraw, history rewrite, import and verify.
+
+**Realized by.** `rewriteGraph`, `resolveRevision`, `referenceProof`,
+`reviewHead` and `evaluateDeclared`. Observations supply full unique
+revision and event identities, receiver classifications and exact admission
+facts. Receipt verification, abbreviation expansion, Git object checks,
+transport, conflict filtering on import, retention and ref movement remain
+external. The decision projects an open patchset's review head. Other
+revision-bearing observations are supplied in their applicable view.
