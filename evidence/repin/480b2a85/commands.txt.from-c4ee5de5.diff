@@ -1,0 +1,54 @@
+--- c4ee5de5/commands.txt
++++ 480b2a85/commands.txt
+@@ -21,6 +21,7 @@
+ take
+ metadata
+ iterating
++guard-decision
+ review-rounds
+ status
+ blocker-status
+@@ -61,6 +62,7 @@
+ release-hold
+ integrate
+ land
++debt-list
+ debt
+ audit
+ close
+@@ -86,8 +88,11 @@
+ fr
+ feedback
+ progress
++coordinate
+ milestone
+ journal
++gates pair
++gates compare
+ gates raise
+ gates suspend
+ gates resume
+@@ -138,6 +143,7 @@
+ checkpoint show
+ checkpoint list
+ run dispatch
++run correction
+ run bind
+ run end
+ run list
+@@ -172,6 +178,7 @@
+ workspace milestones
+ workspace inventory
+ workspace backlog
++workspace reconcile
+ workspace report
+ workspace watch
+ workspace retire
+@@ -226,6 +233,7 @@
+ journal log
+ journal source-attach
+ journal source
++journal reconcile
+ journal filed
+ journal position
+ journal evidence

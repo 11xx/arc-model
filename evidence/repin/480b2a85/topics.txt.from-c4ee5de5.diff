@@ -1,0 +1,76 @@
+--- c4ee5de5/topics.txt
++++ 480b2a85/topics.txt
+@@ -72,6 +72,7 @@
+   arc guide base-passes            Project adoption, baseline proofs and publication audits
+   arc guide slots                  Leased fixed-path checkouts kept across changes
+   arc guide progress               Where a series of work stands, read on request
++  arc guide settlement             Intent and gaps in a named series or milestone
+   arc guide milestones             Tracks, waves, readiness and deferral above progress series
+   arc guide bounded-plans          Bounded multi-slice plans across series, milestones, briefs and proofs
+   arc guide schemas                Versioned surfaces
+@@ -82,7 +83,7 @@
+   Preflight integration   arc check --help
+   Claim work              arc claim --help
+   Project records         arc journal --help
+-  Review owed             arc debt --help, arc audit --help, arc query --help
++  Review owed             arc debt-list --help, arc debt --help, arc audit --help
+   Read findings           arc findings --help
+   Contribution rules      arc instructions git
+ 
+@@ -101,6 +102,8 @@
+   arc explain --help
+   arc log --help
+   arc gates --help
++  arc gates pair --help
++  arc gates compare --help
+   arc gates raise --help
+   arc gates suspend --help
+   arc gates resume --help
+@@ -120,6 +123,7 @@
+   arc take --help
+   arc metadata --help
+   arc iterating --help
++  arc guard-decision --help
+   arc review-rounds --help
+   arc status --help
+   arc blocker-status --help
+@@ -183,6 +187,7 @@
+   arc release-hold --help
+   arc integrate --help
+   arc land --help
++  arc debt-list --help
+   arc debt --help
+   arc audit --help
+   arc close --help
+@@ -217,6 +222,7 @@
+   arc checkpoint list --help
+   arc run --help
+   arc run dispatch --help
++  arc run correction --help
+   arc run bind --help
+   arc run end --help
+   arc run list --help
+@@ -261,6 +267,7 @@
+   arc workspace milestones --help
+   arc workspace inventory --help
+   arc workspace backlog --help
++  arc workspace reconcile --help
+   arc workspace report --help
+   arc workspace watch --help
+   arc workspace retire --help
+@@ -300,6 +307,7 @@
+   arc progress relate --help
+   arc progress unrelate --help
+   arc progress retire --help
++  arc coordinate --help
+   arc journal --help
+   arc journal dir --help
+   arc journal bind --help
+@@ -320,6 +328,7 @@
+   arc journal log --help
+   arc journal source-attach --help
+   arc journal source --help
++  arc journal reconcile --help
+   arc journal filed --help
+   arc journal position --help
+   arc journal evidence --help
