@@ -23,6 +23,7 @@ import Arc.Model.Identifiers
 import Arc.Model.Ledger ( Authorization, Closure, ExternalKind, VerdictKind )
 import Arc.Model.Policy ( Policy )
 import Arc.Model.Probe ( ProbeRefusal, probeRefusalText )
+import Arc.Model.Rewrite ( RewriteError )
 import Arc.Model.Scope ( Member, ScopeReport )
 
 import Data.Set ( Set )
@@ -82,6 +83,7 @@ data Refusal = RefusedConflictingDeclarations [GateName]
              | RefusedBlockedBy [ChangeId]
              | RefusedBranchMissing
              | RefusedHeadMoved Revision Revision
+             | RefusedRewrite RewriteError
              | RefusedNeedsRebase
              | RefusedMergedTreeUnevaluated TreeId
              | RefusedBlockingFindings [FindingId]
@@ -133,6 +135,7 @@ refusalTag = \case
   RefusedNoPatchset                -> "no-patchset"
   RefusedBlockedBy _               -> "blocked-by"
   RefusedBranchMissing             -> "branch-missing"
+  RefusedRewrite _                 -> "review-anchor-invalid"
   RefusedHeadMoved _ _             -> "head-moved"
   RefusedNeedsRebase               -> "needs-rebase"
   RefusedMergedTreeUnevaluated _   -> "merged-tree-unevaluated"
@@ -182,6 +185,7 @@ refusalText = \case
   RefusedAuthorityWithheld  -> "this replica does not hold integration authority"
   RefusedBasisMoved moved   -> "the basis moved: " <> unwords (map movedText moved)
   RefusedDebt refusal       -> debtRefusalText refusal
+  RefusedRewrite problem -> "unusable review anchor: " <> show problem
   RefusedHeadMoved observed recorded
     -> "head " <> show observed <> " is not the recorded patchset head " <> show recorded
   RefusedBlockingFindings findings

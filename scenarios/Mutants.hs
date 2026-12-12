@@ -315,7 +315,7 @@ externalTreatedAsWitnessed built = case (latestPatchset built.state, externalVer
                 , assumed     = False
                 , provisional = Nothing
                 , relation    = Supersedes
-                , supersedes  = (.event) <$> governingVerdict built.state
+                , supersedes  = map (.event) (activeVerdicts built.state)
                 , model       = Nothing
                 , assessment  = Nothing
                 }

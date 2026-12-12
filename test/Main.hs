@@ -14,6 +14,7 @@ import RepinChecks ( repinChecks, repinProperties )
 import ProvenanceChecks ( provenanceChecks )
 import SandboxChecks ( sandboxChecks )
 import ScopeChecks ( scopeChecks, scopeAnswers )
+import PermissionChecks ( permissionChecks, permissionAnswers )
 import Data.Aeson ( encode )
 import Data.ByteString.Lazy.Char8 qualified as Bytes
 import Control.Monad ( when )
@@ -40,6 +41,7 @@ main :: IO ()
 main = do
   args <- getArgs
   when ("--scope-answers" `elem` args) (Bytes.putStrLn (encode scopeAnswers) >> exitSuccess)
+  when ("--permission-answers" `elem` args) (Bytes.putStrLn (encode permissionAnswers) >> exitSuccess)
   let seed  = maybe defaultSeed read (optionValue "--seed" args)
       tests = maybe defaultTests read (optionValue "--tests" args)
   putStrLn ("arc-model spec: comparison revision " <> comparisonRevision)
@@ -52,7 +54,7 @@ main = do
   coverage        <- coverageCheck seed tests
   sandbox         <- sandboxChecks
   provenance      <- provenanceChecks
-  let checks   = scopeChecks <> repinChecks <> repinResults <> fixtureChecks <> gateTierChecks <> debtFixtureChecks <> comparatorChecks <> sandbox <> provenance <> propertyResults <> mutantResults <> [coverage]
+  let checks   = permissionChecks <> scopeChecks <> repinChecks <> repinResults <> fixtureChecks <> gateTierChecks <> debtFixtureChecks <> comparatorChecks <> sandbox <> provenance <> propertyResults <> mutantResults <> [coverage]
       failures = filter (not . (.passed)) checks
   mapM_ printCheck checks
   putStrLn ""
@@ -360,7 +362,8 @@ prop_grounds_are_facts scenario = conjoin
       RefusedBlockedBy blockers      -> not (null blockers) && blockers == [ change | (change, Nothing) <- observation.prerequisites ]
       RefusedConflictingDeclarations gates -> not (null gates) && gates == observation.conflictingGates
       RefusedBranchMissing           -> observation.head == Omitted
-      RefusedHeadMoved seen recorded -> Observed seen == observation.head && Just recorded == ((.revision) <$> latest) && seen /= recorded
+      RefusedRewrite problem         -> maybe False ((== Left problem) . reviewSubject observation.review) latest
+      RefusedHeadMoved seen recorded -> Observed seen == observation.head && Just recorded == (latest >>= resolveRevision observation.review.rewrites . (.revision)) && seen /= recorded
       RefusedNeedsRebase             -> observation.targetRelation == HeadConflictsWithTarget
                                      || (observation.targetRelation == HeadBehindTarget && observation.policy.shape == ShapeFastForwardOnly)
       RefusedMergedTreeUnevaluated tree

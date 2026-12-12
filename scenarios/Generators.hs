@@ -138,7 +138,7 @@ build scenario = Built
       , assumed     = pick == ActorAssumed
       , provisional = provisionally
       , relation    = Supersedes
-      , supersedes  = Nothing
+      , supersedes  = []
       , model       = model
       , assessment  = Nothing
       }
@@ -490,7 +490,7 @@ assignIds = snd . mapAccumL withId (EventId 1, Nothing, Map.empty)
           _other                -> latestOn
     number :: EventId -> Maybe EventId -> Map PatchsetId EventId -> Event -> Event
     number eventId tip latestOn = \case
-      VerdictRecorded value         -> VerdictRecorded value { Verdict.event = eventId, Verdict.supersedes = tip }
+      VerdictRecorded value         -> VerdictRecorded value { Verdict.event = eventId, Verdict.supersedes = maybe [] pure tip }
       ExternalVerdictRecorded value -> ExternalVerdictRecorded value { ExternalVerdict.event = eventId }
       FindingRecorded value         -> FindingRecorded value { Finding.event = eventId }
       FindingDisposed value         -> FindingDisposed value { Disposition.event = eventId }

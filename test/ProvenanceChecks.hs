@@ -39,7 +39,7 @@ provenanceChecks = do
     ] <>
     [ expectTrue "provenance: comparison revision pins the captured source"
         "comparison revision must name the captured master source"
-        (comparisonRevision == "c4ee5de58618bfcecb25728a15b2ae82d33d64c6")
+        (comparisonRevision == "480b2a853159d92fc7668bcb42868896d5e514ee")
     , expectTrue "provenance: pin matches clean executable capture"
         "build identity or executable digest differs from the comparison"
         (lines build == ["# arc build: " <> comparisonRevision <> " (clean)"]
@@ -50,7 +50,7 @@ provenanceChecks = do
         "comparison source pin must distinguish the captured binary's build"
         (all (`isInfixOf` comparison)
           [ comparisonRevision
-          , "executable has build revision `c4ee5de58618bfcecb25728a15b2ae82d33d64c6`"
+          , "executable has build revision `480b2a853159d92fc7668bcb42868896d5e514ee`"
           , "source revision"
           , "build revision"
           ])

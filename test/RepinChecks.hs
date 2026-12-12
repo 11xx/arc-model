@@ -527,7 +527,7 @@ laterVerdict independence = case (waived.patchsets, latestIntegration waived) of
       , assumed     = False
       , provisional = Nothing
       , relation    = Corroborates
-      , supersedes  = Nothing
+      , supersedes  = []
       , model       = Nothing
       , assessment  = (\i -> Assessment i Set.empty Nothing [] Nothing) <$> independence
       }
@@ -542,7 +542,7 @@ readerVerdict audit patchset = Verdict
   , assumed     = audit.assumed
   , provisional = Nothing
   , relation    = Corroborates
-  , supersedes  = Nothing
+  , supersedes  = []
   , model       = audit.model
   , assessment  = audit.assessment
   }

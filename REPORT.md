@@ -1184,6 +1184,10 @@ under unsettled design would have to be settled first.
 ## Comparison revision
 
 comparisonRevision names source revision
+480b2a853159d92fc7668bcb42868896d5e514ee. The clean comparison
+executable has build revision `480b2a853159d92fc7668bcb42868896d5e514ee`.
+Its SHA-256 is `ae1099668755ce50fd4924b2f00cc088402daed79395f37653cbee76a731f370`.
+The [capture](evidence/repin/480b2a85/CAPTURE.md) compares with source revision
 c4ee5de58618bfcecb25728a15b2ae82d33d64c6. The clean installed
 executable has build revision `c4ee5de58618bfcecb25728a15b2ae82d33d64c6`.
 Its SHA-256 is `7bb76f8ebd38c463ec974adc5cbf704e9ecc6ef7aef7e60049e7c0e527e152be`.
@@ -1830,13 +1834,13 @@ still choose differently. Each is a deliberate choice, not an oversight.
 - **A waiver "binding only for `owed`" (C27).** Read literally, a waiver that
   bound only after integration would rescue nothing the integration needed.
   The model keeps C6's scope and reads "binding" as the obligation's.
-- **Replica rules unrealized (C24 to C26).** The contract states foreign
-  review eligibility, provisional integration, and acceptance; the model
-  realizes none of them, so it answers every history as one store's, with
-  every event local. See "Deferred out of this package".
-- **Contested verdicts.** The model treats more than one active tip as
-  contested and refuses. It does not model the repair of a contested chain
-  beyond the arrival of a single superseding verdict.
+- **Replica boundaries (C24 to C26).** The decision uses receiver eligibility
+  observations for review, waiver and rewrite authority. Provisional
+  integration, transport and acceptance remain external.
+- **Contested verdicts (C8).** Competing tips have no governing approval.
+  The model protects current comment-only tips like requests and requires
+  separate debt even beside an external approval. The guide names only
+  changes requested and approval-only forks explicitly.
 - **Claim episodes.** A claim's expiry is modelled as a fact about liveness
   only. Stage budgets, staleness, and claim generation are not modelled.
 

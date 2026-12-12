@@ -23,7 +23,7 @@ module Arc.Model.Coverage
     , debtStanding
     ) where
 
-import Arc.Model.Decision ( newestWaiver )
+import Arc.Model.Decision ( contestedRefusal, newestWaiver )
 import Arc.Model.Identifiers
 import Arc.Model.Ledger
 import Arc.Model.Observed ( newest )
@@ -79,6 +79,7 @@ readEvent = \case
 data ReviewObligation = CoveringRead ReadEvidence
                       | ReviewWaived DebtKind DebtId
                       | OwedReview DebtKind
+                      | ContestedReview [EventId]
                       | StandingRefusal VerdictKind EventId [FindingId]
   deriving stock (Eq, Ord, Show)
 
@@ -92,6 +93,7 @@ reviewObligation state = case (governingVerdict state, latestPatchset state) of
       -> CoveringRead (ReadByVerdict verdict.event)
     | verdict.kind /= Approved && verdict.patchset == patchset.patchsetId
       -> StandingRefusal verdict.kind verdict.event (openBlockingFindings state)
+  (_, Just patchset) | Just tips <- contestedRefusal state patchset -> ContestedReview tips
   (_, Just patchset) -> case newestWaiver state patchset.patchsetId of
     Just debt -> ReviewWaived (debtKindFor state debt) debt.debtId
     Nothing   -> OwedReview (derivedKind state patchset)

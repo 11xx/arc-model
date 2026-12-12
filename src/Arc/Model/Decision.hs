@@ -13,6 +13,7 @@ module Arc.Model.Decision
     , refusals
     , decide
     , authorizationFor
+    , contestedRefusal
     , gateEvidence
     , gateEvidenceFor
     , publicationEvidence
@@ -37,6 +38,7 @@ import Arc.Model.Policy ( Policy )
 import Arc.Model.Policy qualified as Policy
 import Arc.Model.Probe ( probeRefusals )
 import Arc.Model.Review
+import Arc.Model.Rewrite ( resolveRevision )
 import Arc.Model.Scope
 import Arc.Model.State
 import Arc.Model.State qualified as State
@@ -63,7 +65,7 @@ evaluate observations state
   | not (null observations.conflictingGates) = Left (RefusedConflictingDeclarations observations.conflictingGates :| [])
   | otherwise                                = evaluateDeclared observations state
 
--- C2
+-- C2, C51
 -- | 'evaluate' under one declaration set, where a closed change is judged:
 -- at its latest patchset's head and that head's own tree, with neither its
 -- branch nor its target read.
@@ -78,28 +80,36 @@ evaluateDeclared observations state = evaluateJudged judged state
         }
       _open -> observations
 
--- C1, C2, C3, C5, C10, C11, C19, C20
+-- C1, C2, C3, C5, C10, C11, C19, C20, C51
 -- | 'evaluate' under one declaration set, as judged. It reads, so it never
 -- refuses the invoker's identity; 'execute' does. A store without
 -- integration authority is one more ground beside the rest.
 evaluateJudged :: Observations -> ChangeState -> Either (NonEmpty Refusal) DecisionBasis
 evaluateJudged observations history = case latestPatchset state of
   Nothing       -> Left (NE.prependList preliminary (RefusedNoPatchset :| []))
-  Just patchset ->
-    let authorization = case finalReview context history patchset of
-          Just final -> Right final
-          Nothing    -> authorize context policy state patchset
+  Just recorded ->
+    let subject = case state.closed of
+          Just _  -> Right recorded
+          Nothing -> first RefusedRewrite (reviewSubject context recorded)
+        current = case state.closed of
+          Just _  -> Just recorded.revision
+          Nothing -> resolveRevision context.rewrites recorded.revision
+        patchset = either (const recorded) id subject
+        authorization = do
+          latest <- subject
+          case finalReview context history latest of
+            Just final -> Right final
+            Nothing    -> authorize context policy state latest
         gates         = gateEvidence observations state
         probes        = probeRefusals state patchset
         grounds       = concat
           [ preliminary
           , case observations.head of
               Omitted       -> [RefusedBranchMissing]
-              Observed seen -> [ RefusedHeadMoved seen patchset.revision | seen /= patchset.revision ]
+              Observed seen -> [ RefusedHeadMoved seen expected | Just expected <- [current], seen /= expected ]
           , [ RefusedNeedsRebase | needsRebase ]
           , [ RefusedMergedTreeUnevaluated observations.evaluatedTree | mergedTreeUnevaluated ]
           , [ RefusedBlockingFindings openFindings | not (null openFindings) ]
-          , [ RefusedContestedVerdict (map (.event) (activeVerdicts state)) | not state.iterating, verdictContested state ]
           , if state.iterating then [] else either pure (const []) authorization
           , either (pure . RefusedGates) (const []) gates
           , [ RefusedAcceptanceProbes probes | not (null probes) ]
@@ -154,7 +164,7 @@ evaluateJudged observations history = case latestPatchset state of
       , target           = observations.target
       , policy           = policy
       , authorization    = authorization
-      , debts            = map (.debtId) (debtsForPatchset state patchset.patchsetId)
+      , debts            = map (.debtId) (debtsForPatchset history patchset.patchsetId)
       , gates            = gates
       , declarations     =
           [ (gate, declaration)
@@ -192,13 +202,26 @@ without it authorizes nothing.
 authorizationFor :: Policy -> ChangeState -> Patchset -> Either Refusal Authorization
 authorizationFor = authorize ordinaryReview
 
--- C48
+-- C5, C8. A fork can lack an approval without carrying a veto. Only an
+-- applicable waiver can answer that absence while the tips still compete.
+contestedRefusal :: ChangeState -> Patchset -> Maybe [EventId]
+contestedRefusal state patchset
+  | _ : _ : _ <- tips
+  , any refuses tips || newestWaiver state patchset.patchsetId == Nothing = Just (map (.event) tips)
+  | otherwise = Nothing
+  where
+    tips = activeVerdicts state
+    refuses v = v.patchset == patchset.patchsetId && v.kind /= Approved
+
+-- C8, C48
 authorize :: ReviewContext -> Policy -> ChangeState -> Patchset -> Either Refusal Authorization
 authorize context policy state patchset
+  | Just tips <- contestedRefusal state patchset = Left (RefusedContestedVerdict tips)
   | Just verdict <- governing, verdict.kind /= Approved, verdict.patchset == patchset.patchsetId
       = Left (RefusedVerdictStands verdict.kind verdict.event)
   | Just external <- externalHere, external.kind /= ExternalApproved
       = Left (RefusedExternalVerdictStands external.kind external.event)
+  | verdictContested state, Just debt <- waiver = Right (AuthorizedByWaiver debt.debtId)
   | otherwise = case witnessed of
       Right authorization -> Right authorization
       Left refusal        -> maybe (Left refusal) Right (externalAuthorization <|> waived refusal)

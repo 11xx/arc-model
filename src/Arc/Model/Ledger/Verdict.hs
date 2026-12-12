@@ -34,7 +34,7 @@ data Verdict = Verdict
   , assumed     :: !Bool
   , provisional :: !(Maybe String)
   , relation    :: !VerdictRelation
-  , supersedes  :: !(Maybe EventId)
+  , supersedes  :: ![EventId]  -- ^ All observed tips replaced by this judgment.
   , model       :: !(Maybe ModelCoordinate)  -- ^ The model the verdict recorded; absent for a verdict by a person.
   , assessment  :: !(Maybe Assessment)       -- ^ Routing's assessment of the reviewer, bound as an audit's is.
   }

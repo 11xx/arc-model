@@ -142,9 +142,11 @@ patchsetById state identifier = listToMaybe [ p | p <- state.patchsets, p.patchs
 -- | Verdicts nothing supersedes. A corroborating verdict supports a tip
 -- without replacing it.
 activeVerdicts :: ChangeState -> [Verdict]
-activeVerdicts state = [ v | v <- state.verdicts, not (any (supersedesSubject v) state.verdicts) ]
+activeVerdicts state = [ v | v <- judgments, v.event `Set.notMember` replaced ]
   where
-    supersedesSubject subject other = other.relation == Supersedes && other.supersedes == Just subject.event
+    -- a first verdict has no relation to record and enters as Supersedes []
+    judgments = filter ((== Supersedes) . (.relation)) state.verdicts
+    replaced  = Set.fromList (concatMap (.supersedes) judgments)
 
 -- C5
 {- | Two verdicts replacing the same earlier verdict fork the chain. No

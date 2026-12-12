@@ -581,7 +581,7 @@ readinessRebuilt =
     finding  = FindingRecorded Finding { event = EventId 80, findingId = FindingId 7, patchset = PatchsetId 1, actor = otherActor, blocking = True, audit = False }
     refusing = VerdictRecorded Verdict
       { event = EventId 81, patchset = PatchsetId 1, kind = ChangesRequested, actor = otherActor, onBehalfOf = Nothing
-      , assumed = False, provisional = Nothing, relation = Supersedes, supersedes = Just (EventId 2), model = Nothing, assessment = Nothing
+      , assumed = False, provisional = Nothing, relation = Supersedes, supersedes = [EventId 2], model = Nothing, assessment = Nothing
       }
     rerun result = VerificationRecorded (Verification (EventId 82) gateName (DeclarationId "build") (declarationShape declaration) (Revision "rev1") (TreeId "tree1") result RanLocally Nothing True (Just (EnvironmentId "env-here")) (Observed CleanWorktree) Nothing)
 

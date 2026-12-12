@@ -65,6 +65,7 @@ expected grounds = suppressApproval (Set.fromList (concatMap blockersOf grounds)
       -- arc binds approval validity and gate lookup to the head, so a moved
       -- or missing head invalidates both as well as being named, or not
       RefusedBranchMissing             -> ["branch-missing", "no-valid-approval", "gates-not-green"]
+      RefusedRewrite _                 -> ["no-valid-approval"]
       RefusedHeadMoved _ _             -> ["no-valid-approval", "gates-not-green"]
       RefusedNeedsRebase               -> ["needs-rebase"]
       RefusedMergedTreeUnevaluated _   -> ["merged-tree-unevaluated"]

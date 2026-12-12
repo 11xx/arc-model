@@ -204,6 +204,15 @@ scopeChecks = [ expectEq ("scope/" <> name) expected actual | (name, expected, a
   , expectEq "scope/supersession" 0 (code (judge superseded deferred))
   , expectEq "scope/changed repair brief" 3 (code (judge (newBrief two) (fixing repair)))
   , expectEq "scope/changed replay brief" 3 (code (judge (newBrief carry) (replayed proof)))
+  , expectEq "scope/empty edit cannot carry" 3 (code (judge carry
+      (replayed proof { Review.oldEdit = Map.empty, Review.newEdit = Map.empty })))
+  , expectEq "scope/provisional approval cannot carry" 3 (code (judge
+      (build S.defaultScenario { S.patchsets = 2, S.verdictOnFirst = True, S.provisional = True }) (replayed proof)))
+  , expectEq "scope/source refusal prevents carry" 3 (code (judge (external "rev1" carry) (replayed proof)))
+  , expectPermittedWith "scope/source refusal allows fresh debt" (AuthorizedByWaiver (DebtId 1))
+      (judge (external "rev1" withDebt) (replayed proof))
+  , expectRefusedWith "scope/destination refusal bars fresh debt" "external-verdict-stands"
+      (judge (external "rev2" withDebt) (replayed proof))
   , expectEq "scope/remote approval cannot carry" 3 (code (judge carry (replayed proof)
       { Review.origins = [ (v.event, ImportedReview True True) | v <- carry.state.verdicts ] }))
   , case governingVerdict carry.state of
@@ -266,6 +275,9 @@ scopeChecks = [ expectEq ("scope/" <> name) expected actual | (name, expected, a
   | d <- [ Deferred FactsOnly True "todo" True Nothing, Deferred Local False "todo" True Nothing
          , Deferred Local True "todo" False Nothing, Deferred Local True " " True Nothing ] ]
   where
+    external rev built = built { state = built.state { State.externalVerdicts =
+      [ExternalVerdict (EventId 75) rev ExternalChangesRequested "upstream"] } }
+    withDebt = build S.defaultScenario { S.patchsets = 2, S.verdictOnFirst = True, S.debts = [(2, Nothing)] }
     held = one { state = one.state { State.holds = Set.singleton (HoldId 1) } }
     reopened = one { state = one.state { State.dispositions =
       one.state.dispositions <> [Disposition (EventId 50) (FindingId 1) False] } }

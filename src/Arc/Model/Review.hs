@@ -14,6 +14,7 @@ module Arc.Model.Review
     , roundLimits
     , lineLimit
     , completedRounds
+    , reviewSubject
     , eligibleState
     , finalReview
     , repairAllowed
@@ -22,7 +23,9 @@ module Arc.Model.Review
 
 import Arc.Model.Identifiers
 import Arc.Model.Ledger
+import Arc.Model.Ledger.Patchset qualified as Patchset
 import Arc.Model.Observed ( newest )
+import Arc.Model.Rewrite
 import Arc.Model.Scope
 import Arc.Model.State
 import Arc.Model.State qualified as State
@@ -100,6 +103,8 @@ data ReviewContext = ReviewContext
   , linePolicies  :: ![Natural]
   , override      :: !(Maybe (Admission, RoundCap))
   , origins       :: ![(EventId, ReviewOrigin)]
+  , rewrites      :: !RewriteGraph
+  , debtInputs    :: ![EventId]  -- ^ Imported obligations without waiver authority.
   , linked        :: ![(EventId, [FindingId])]
   , dataSafety    :: ![FindingId]
   , resolutions   :: ![(EventId, Resolution)]
@@ -116,7 +121,7 @@ ordinaryReview :: ReviewContext
 ordinaryReview = ReviewContext
   { opening = Nothing, plan = Nothing, milestone = Nothing
   , destination = Nothing, linePolicies = [], override = Nothing
-  , origins = [], linked = [], dataSafety = [], resolutions = []
+  , origins = [], rewrites = noRewrites, debtInputs = [], linked = [], dataSafety = [], resolutions = []
   , repair = Nothing, replayProof = Nothing
   , contracts = [], ownPaths = Nothing, unproved = [], partners = []
   }
@@ -163,10 +168,12 @@ completedRounds context state = fromIntegral (length (nub
   [ v.patchset | v <- state.verdicts, v.kind == ChangesRequested, eligible context v
                , Just _ <- [patchsetById state v.patchset] ]))
 
--- C46, C50. A recorded disposition is interpreted at its current tip.
+-- C8, C24, C46, C50. Only the decision view filters input-only debts.
+-- The ledger retains them for the basis and coverage.
 eligibleState :: ReviewContext -> ChangeState -> ChangeState
 eligibleState context state = state
-  { State.verdicts = if null locals then filter (eligible context) state.verdicts else locals
+  { State.verdicts     = if null locals then filter (eligible context) state.verdicts else locals
+  , State.debts        = filter (\d -> d.event `notElem` context.debtInputs) state.debts
   , State.dispositions = map project state.dispositions
   }
   where
@@ -182,6 +189,13 @@ eligibleState context state = state
       Just _ -> True
     substantive = any (not . isSpace)
 
+-- C39, C51. Project only the selected read. An obsolete broken anchor
+-- cannot invalidate a fresh patchset's independent approval.
+reviewSubject :: ReviewContext -> Patchset -> Either RewriteError Patchset
+reviewSubject context recorded = do
+  current <- reviewHead context.rewrites recorded.revision
+  pure recorded { Patchset.revision = current }
+
 -- C46. A live deferral releases a blocker but supplies no approval.
 finalReview :: ReviewContext -> ChangeState -> Patchset -> Maybe Authorization
 finalReview context history latest = do
@@ -190,7 +204,8 @@ finalReview context history latest = do
   let state = eligibleState context history
   request <- governingVerdict state
   guard (request.kind == ChangesRequested)
-  reviewed <- patchsetById state request.patchset
+  recorded <- patchsetById state request.patchset
+  reviewed <- either (const Nothing) Just (reviewSubject context recorded)
   guard (clearAt state reviewed && clearAt state latest && reviewed.brief == latest.brief)
   ids <- lookup request.event context.linked
   let blockers = [ f.findingId | f <- state.findings, f.blocking, not f.audit
@@ -229,8 +244,10 @@ repairAllowed context reviewed latest fixes = case context.repair of
 identicalReplay :: ReviewContext -> ChangeState -> Patchset -> Verdict -> Maybe Authorization
 identicalReplay context state latest verdict = do
   proof <- context.replayProof
-  old <- patchsetById state verdict.patchset
-  guard (verdict.kind == Approved && origin context verdict == LocalReview)
+  recorded <- patchsetById state verdict.patchset
+  old <- either (const Nothing) Just (reviewSubject context recorded)
+  guard (verdict.kind == Approved && verdict.provisional == Nothing && origin context verdict == LocalReview)
+  guard (not (null proof.oldEdit))
   guard (old.ordinal < latest.ordinal && proof.sourceHead == old.revision && proof.resultHead == latest.revision)
   guard (clearAt state old && clearAt state latest && not proof.overridden && old.brief == latest.brief)
   guard (old.author == latest.author && old.contributors == latest.contributors
