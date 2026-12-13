@@ -41,7 +41,9 @@ model the ledger records for the implementer is not independent of the work.
 The [represented reviewer comparison](evidence/repin/3a95421e/CAPTURE.md)
 checks which model reaches that decision. The pure model takes the resolved
 review coordinate as input. A recorder's separate model carries no review
-authority.
+authority. The [first-verdict comparison](evidence/repin/3d77fc17/CAPTURE.md)
+checks that independent first judgments compete like a fork and that a
+standing change request blocks debt and external approval alike.
 
 A debt declared as `ineligible-review` is cleared only by an audit, or a verdict on
 the shipped patchset, whose own routing assessment is eligible, bound to its

@@ -1,0 +1,73 @@
+--- 3a95421e/guide.txt
++++ 3d77fc17/guide.txt
+@@ -402 +402,2 @@
+-    local IDs to pass back explicitly. Recency and role never select work.
++    local IDs, newest ledger activity first, to pass back explicitly. Recency
++    and role never select work.
+@@ -421 +422,3 @@
+-    linked journal sources appear. Text, paths and action operands stay local.
++    linked journal sources appear. Titles, bodies, paths and action operands
++    stay local; text omits default-zero/false noise and raw state on linked
++    items (JSON keeps full fields).
+@@ -442,4 +445,8 @@
+-    A project without a selection offers exits for local inspection.
+-
+-    Full startup joins only recorded links. Opening, brief and snapshot
+-    pointers retain the original source even after consumption or archive.
++    A project without a selection offers exits for local inspection, including
++    active series and open workbench pointers from recorded local journal
++    events without walking workbench directories.
++
++    Full startup joins only recorded links. Local sources carry validated
++    bare filenames up to 96 bytes (null with source-name-omitted otherwise).
++    Opening, brief and snapshot pointers retain the original source even after
++    consumption or archive.
+@@ -450 +457,4 @@
+-    indices refer to the items array. Omitting an item also omits and
++    indices refer to the items array. Standing unfinished items precede
++    completed and inactive rows before source indexing, and open linked
++    changes precede closed ones by latest ledger activity; summary counts
++    include omitted rows. Omitting an item also omits and
+@@ -3824,10 +3834,10 @@
+-  A verdict says what it does to the verdicts already standing. `supersedes`,
+-  the default, replaces them; `corroborates` supports one without becoming a
+-  second authority, which is what discharging a provisional approval is. Two
+-  verdicts replacing the same earlier verdict fork the chain and leave the
+-  change contested — no verdict is authoritative until one supersedes them
+-  all, and `arc check` says so rather than reporting that nobody reviewed it.
+-  If any eligible standing verdict requests changes on the current patchset,
+-  ordinary review debt cannot authorize it, even when already declared.
+-  Record a verdict superseding all competing tips. A fork of approvals alone
+-  leaves ordinary debt available.
++  A verdict states its relation to standing eligible tips: `supersedes` (default)
++  replaces them, recording empty `observed` on a first judgment; `corroborates`
++  supports them without becoming a second authority and refuses if none stand.
++  Independent first verdicts or forks replacing one tip stay competing tips until
++  a verdict supersedes all of them; `arc check` reports the contest rather than
++  no review. Any standing eligible change request on the current patchset blocks
++  ordinary debt (even if declared) and external approvals; competing approvals
++  alone leave ordinary debt available. Historical closures and open same-origin
++  pre-relation (`schema_version <= 3`) relationless records keep sequential
++  fallback; distinct-origin or later relationless records stay competing tips.
+@@ -7083,0 +7094,2 @@
++  `arc gates` `overruns` groups deduplicated budgeted runs by target, gate,
++  declaration and budget, reporting verified landed trees and explicit join gaps.
+@@ -8039,5 +8051,4 @@
+-  `arc progress` and `arc progress list` (`--plain`, `--json`, `--ready`)
+-  print every non-retired series of this project in full, one block per
+-  series; `arc progress <series>` narrows to one and reads a retired series
+-  too. After the local blocks come any open journal questions waiting on a
+-  person.
++  `arc progress` / `arc progress list` (`--plain`, `--json`, `--ready`,
++  `--all`) expand incomplete series and collapse 100%-complete unretired
++  ones (`--all` or `--plain` expands); `arc progress <series>` reads one
++  (retired too). Open person questions follow.
+@@ -8923,3 +8934,5 @@
+-    recorder model separately. The patchset's recorder and cost rows
+-    use that evidence. Review independence uses the represented model
+-    and any conflicting observation.
++    recorder model separately. Cost rows and the patchset's recorder
++    use that evidence. In `arc stats --by-model`, a contributing recorder
++    can use that separate model. The worker's declaration alone cannot
++    identify the recorder's model. Review independence uses the
++    represented model and any conflicting observation.

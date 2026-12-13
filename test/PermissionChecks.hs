@@ -1,5 +1,5 @@
 {-# LANGUAGE OverloadedStrings #-}
--- | C5, C8 and C51. Named answers for the sealed permission replay.
+-- | C5, C8, C9 and C51. Named answers for the sealed permission replay.
 module PermissionChecks ( permissionChecks, permissionAnswers ) where
 
 import Arc.Model
@@ -45,6 +45,17 @@ remote v = base.observation { Observations.review = ordinaryReview
 roots :: Verdict -> ChangeState
 roots v = (withoutDebt base.state)
   { State.verdicts = [ tip { Verdict.supersedes = [] } | tip <- [approval, v] ] }
+
+-- | The replay's repositories declare no danger path and leave self-approval
+-- permitted, so an external approval of the head can authorize alone (C9).
+uniform :: Observations -> Observations
+uniform observation = observation { Observations.policy = S.undeclaredDangerPolicy }
+
+outside :: ChangeState -> ChangeState
+outside state = state { State.externalVerdicts = [ExternalVerdict (EventId 99) "rev1" ExternalApproved "forge/1"] }
+
+corroboration :: Verdict
+corroboration = parent { Verdict.event = EventId 45, Verdict.relation = Corroborates, Verdict.supersedes = [parent.event] }
 
 check :: ChangeState -> Decision
 check = decide base.observation
@@ -111,6 +122,7 @@ examples =
   [ ("roots-approved", 3, code (decide (remote other) (roots other)))
   , ("roots-request-first", 3, code (decide (remote refusal) (roots refusal) { State.verdicts = reverse (roots refusal).verdicts }))
   , ("roots-request", 3, code (decide (remote refusal) (roots refusal)))
+  , ("roots-request-external", 3, code (decide (uniform (remote refusal)) (outside (roots refusal))))
   , ("approved-fork", 3, code (decide (remote other) (withoutDebt (fork other))))
   , ("approved-plan", 0, planned other)
   , ("approved-debt", 0, code (decide (remote other) (fork other)))
@@ -121,6 +133,10 @@ examples =
         Right _     -> 0)
   , ("request-debt", 3, code (decide (remote refusal) (fork refusal)))
   , ("request-superseded", 0, code (decide (remote refusal) resolved))
+  , ("request-external", 3, code (decide (uniform (remote refusal)) (outside (withoutDebt (fork refusal)))))
+  , ("approved-external", 3, code (decide (uniform (remote other)) (outside (withoutDebt (fork other)))))
+  , ("corroborated", 0, code (check (withoutDebt base.state) { State.verdicts = [parent, corroboration] }))
+  , ("external-alone", 0, code (decide (uniform base.observation) (outside (withoutDebt waived))))
   , ("comment-debt", 3, code (check unresolved { State.verdicts = [parent { Verdict.kind = CommentOnly }] }))
   , ("guard-decision", 3, code (check unresolved))
   , ("guard-superseded", 0, code (check unresolved { State.verdicts = unresolved.verdicts <> [approval] }))
@@ -173,6 +189,12 @@ permissionChecks =
       (case decide (observing ordinaryReview { Review.debtInputs = map (.event) base.state.debts }) base.state of
         Permitted basis -> Just basis.debts
         Refused _       -> Nothing)
+  , expectPermittedWith "permission/corroboration is not authority" (AuthorizedByVerdict parent.event)
+      (check (withoutDebt base.state) { State.verdicts = [parent, corroboration] })
+  , expectPermittedWith "permission/external alone" (AuthorizedByExternalVerdict (EventId 99))
+      (decide (uniform base.observation) (outside (withoutDebt waived)))
+  , expectRefusedWith "permission/external beside request" "contested-verdict"
+      (decide (uniform (remote refusal)) (outside (withoutDebt (fork refusal))))
   , expectRefusedWith "permission/external veto" "external-verdict-stands"
       (check (fork other) { State.externalVerdicts = [ExternalVerdict (EventId 99) "rev1" ExternalChangesRequested "ref"] })
   , expectEq "permission/no rewrite credit" 3 (code (rewritten local (withoutDebt waived)))

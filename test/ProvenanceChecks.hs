@@ -40,25 +40,28 @@ provenanceChecks = do
     ] <>
     [ expectTrue "provenance: comparison revision pins the captured source"
         "comparison revision must name the captured master source"
-        (comparisonRevision == "3a95421e0a6e88b2c2d51746c67c1e6dc76ba885")
+        (comparisonRevision == "3d77fc1779f1a99ed548b36d5ce8e0c277de6ae2")
     , expectTrue "provenance: pin matches clean executable capture"
         "build identity or executable digest differs from the comparison"
         (lines build == ["# arc build: " <> comparisonRevision <> " (clean)"]
           && lines version == ["arc 2026.9.29", "build: " <> comparisonRevision <> " (clean)"]
-          && lines pinnedDigest == ["a054e7c6b6fcb4635b38208cad130d1766390b19be1c6b12c680636c645a37fa"]
+          && lines pinnedDigest == ["8c97e4124c68c17ee1f669aee98601ba4796b6529229707260308a576ecccb03"]
           && ("Its SHA-256 is `" <> take 64 pinnedDigest <> "`") `isInfixOf` comparison)
-    , expectTrue "provenance: preceding permission comparison"
-        "the prior source, executable and permission capture must remain identifiable"
+    , expectTrue "provenance: preceding comparisons"
+        "each prior source, executable and capture must remain identifiable"
         (all (`isInfixOf` comparison)
           [ "480b2a853159d92fc7668bcb42868896d5e514ee"
           , "ae1099668755ce50fd4924b2f00cc088402daed79395f37653cbee76a731f370"
           , "evidence/repin/480b2a85/CAPTURE.md"
+          , "3a95421e0a6e88b2c2d51746c67c1e6dc76ba885"
+          , "a054e7c6b6fcb4635b38208cad130d1766390b19be1c6b12c680636c645a37fa"
+          , "evidence/repin/3a95421e/CAPTURE.md"
           ])
     , expectTrue "provenance: comparison source and binary identities"
         "comparison source pin must distinguish the captured binary's build"
         (all (`isInfixOf` comparison)
           [ comparisonRevision
-          , "executable has build revision `3a95421e0a6e88b2c2d51746c67c1e6dc76ba885`"
+          , "executable has build revision `3d77fc1779f1a99ed548b36d5ce8e0c277de6ae2`"
           , "source revision"
           , "build revision"
           ])

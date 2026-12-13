@@ -45,6 +45,16 @@ extra-source-files:
     evidence/repin/3a95421e/reproduce.sh
     evidence/repin/3a95421e/subject-replay.py
     evidence/repin/3a95421e/subject-results.json
+    evidence/repin/3d77fc17/CAPTURE.md
+    evidence/repin/3d77fc17/binary.sha256
+    evidence/repin/3d77fc17/build.txt
+    evidence/repin/3d77fc17/version.txt
+    evidence/repin/3d77fc17/guide.diff
+    evidence/repin/3d77fc17/help.diff
+    evidence/repin/3d77fc17/topics/*.txt
+    evidence/repin/3d77fc17/reproduce.sh
+    evidence/repin/3d77fc17/permission-replay.py
+    evidence/repin/3d77fc17/permission-results.json
 homepage:           https://github.com/11xx/arc-model
 bug-reports:        https://github.com/11xx/arc-model/issues
 

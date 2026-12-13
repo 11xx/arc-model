@@ -1184,6 +1184,11 @@ under unsettled design would have to be settled first.
 ## Comparison revision
 
 comparisonRevision names source revision
+3d77fc1779f1a99ed548b36d5ce8e0c277de6ae2. The clean comparison
+executable has build revision `3d77fc1779f1a99ed548b36d5ce8e0c277de6ae2`.
+Its SHA-256 is `8c97e4124c68c17ee1f669aee98601ba4796b6529229707260308a576ecccb03`.
+The [first-verdict comparison](evidence/repin/3d77fc17/CAPTURE.md) uses the
+preceding source revision
 3a95421e0a6e88b2c2d51746c67c1e6dc76ba885. The clean comparison
 executable has build revision `3a95421e0a6e88b2c2d51746c67c1e6dc76ba885`.
 Its SHA-256 is `a054e7c6b6fcb4635b38208cad130d1766390b19be1c6b12c680636c645a37fa`.
@@ -1844,8 +1849,10 @@ still choose differently. Each is a deliberate choice, not an oversight.
   integration, transport and acceptance remain external.
 - **Contested verdicts (C8).** Competing tips have no governing approval.
   The model protects current comment-only tips like requests and requires
-  separate debt even beside an external approval. The guide names only
-  changes requested and approval-only forks explicitly.
+  separate debt even beside an external approval. The guide names a
+  standing request as blocking debt and external approval, and names debt
+  as available to approval-only forks. It names neither comment-only tips
+  nor an external approval beside approval-only tips.
 - **Claim episodes.** A claim's expiry is modelled as a fact about liveness
   only. Stage budgets, staleness, and claim generation are not modelled.
 
@@ -3587,4 +3594,92 @@ The same four target moves (C12), four unavailable probe observations
 (C15/C42) and one undeclared reviewer (C18) are encoding differences.
 External beside local (C9) remains unsettled. There were no skips, replay
 failures or unclassified differences. These runs include no generated,
+check-time or candidate differential cases.
+
+## Re-pin at 3d77fc17
+
+The [public capture](evidence/repin/3d77fc17/CAPTURE.md) compares the clean
+executable `arc 2026.9.29`, build `3d77fc1779f1a99ed548b36d5ce8e0c277de6ae2`,
+SHA-256 `8c97e4124c68c17ee1f669aee98601ba4796b6529229707260308a576ecccb03`,
+with 3a95421e. The [guide](evidence/repin/3d77fc17/guide.diff) and
+[help](evidence/repin/3d77fc17/help.diff) differences cover five topics and
+seven help surfaces. The map, both indexes and the remaining topics agree.
+The contract was reconciled with these differences before any replay.
+
+### Contract classification
+
+| Public surface | Permission and boundary |
+| --- | --- |
+| [Debt obligations](evidence/repin/3d77fc17/topics/debt-obligations.txt), `review --relation` (C5, C8, C9) | Every first judgment records `supersedes` with an empty observation. Independent first verdicts stay competing tips like a fork. A corroboration with no standing eligible verdict is refused when recorded. A standing eligible change request blocks ordinary debt and external approvals. C5's independent-roots question is settled. C8 still leaves open an external approval beside approval-only tips. |
+| The same paragraph, relationless records (C5) | Historical closures and open same-origin records at schema version 3 or below keep a sequential reading. Distinct-origin or later relationless records compete. This normalization happens before the model's input and is not exercised here. |
+| [Gate costs](evidence/repin/3d77fc17/topics/gate-costs.txt), `gates` | Grouped overrun observations are a read. They record no events and supply no gate evidence (C14, C31). |
+| [Identity options](evidence/repin/3d77fc17/topics/identity-options.txt) | `stats --by-model` may attribute cost to a recorder's separate model. Review independence still uses the represented model (C4). |
+| [Orient](evidence/repin/3d77fc17/topics/orient.txt), [progress](evidence/repin/3d77fc17/topics/progress.txt), `catchup`, `coordinate`, `progress`, `progress list`, `journal workbench list` | These change ordering, collapsing and walk bounds in reports. None records an event or grants authority. |
+
+### Independent first verdicts
+
+At 480b2a85 and 3a95421e, `roots-approved` and `roots-request-first`
+disagreed. The model refused with 3 and Arc permitted with 0. Both were
+classified as the unsettled C5 reading of relationless first verdicts.
+That classification stands for those revisions. The guide now settles the
+reading the model took. At this pin Arc refuses with 3 in `roots-approved`,
+`roots-request` and `roots-request-first`, and each pair of verdicts
+records two empty `supersedes` observations. The model's answers and
+contract reading are unchanged. The difference closed because Arc changed
+since the revision the contract pinned. Neither side was edited to match.
+
+### Standing requests and external approval
+
+Five rows extend the [permission replay](evidence/repin/3d77fc17/permission-results.json).
+They use a repository that declares no danger path and leaves
+`forbid_self_approval` off, so C9 lets an external approval count alone.
+
+- `external-alone` is the positive control. Both permit, and Arc's plan
+  selects the external event with no verdict or debt.
+- `request-external` (fork) and `roots-request-external` (independent roots)
+  add an external approval of the head beside a standing request. Both
+  refuse with 3.
+- `corroborated` agrees at 0, and Arc selects the first approval. A
+  corroboration with no standing verdict was refused and appended no event.
+
+**External approval beside approval-only tips (C8, unsettled).** In
+`approved-external` two independent readers' approvals fork the chain and
+there is no debt. An external approval of the head is recorded. The model
+refuses with 3 under reading (i): the contest has no governing approval.
+Arc permits with 0, and its dry run selects the external approval with no
+verdict or debt. That is reading (ii). The guide names a standing request
+as blocking external approvals and names debt as available to approval-only
+forks. It says neither that such a contest blocks an external approval nor
+that it doesn't. This is a classified contract question, not a defect in
+either side. It is the only difference at this pin.
+
+### Retained comparisons
+
+The permission replay has 33 rows. All 28 rows carried from 480b2a85 agree,
+including the three `roots-*` rows. Four of the five new rows agree. The
+[scope cases](evidence/repin/480b2a85/scope-results.json) reproduce all 47
+agreements byte for byte. The [subject cases](evidence/repin/3a95421e/subject-results.json)
+reproduce their bytes. These are 14 agreements, the bare-name row with both
+predictions, and two write-admission controls that appended no event.
+
+All 230 named differential rows reproduce the 480b2a85 transcripts after
+substituting the comparison revision and normalizing the executable path.
+
+| Channel | Named | Agreed | Classified |
+| --- | ---: | ---: | ---: |
+| [Decision](evidence/repin/480b2a85/results-decision.txt) | 61 | 58 | 3 |
+| [Execution](evidence/repin/480b2a85/results-execution.txt) | 67 | 62 | 5 |
+| [Coverage](evidence/repin/480b2a85/results-coverage.txt) | 102 | 100 | 2 |
+
+The four target moves (C12), four unavailable probe observations
+(C15/C42) and one undeclared reviewer (C18) remain encoding differences.
+External beside local (C9) remains unsettled. There were no skips, replay
+failures or unclassified differences. The offline suites pass 766 model
+checks and 102 candidate checks.
+
+The replay does not synthesize relationless legacy records, so the
+sequential fallback is unexercised. Historical closures are also
+unexercised. A single store's second judgment observes its first, so
+same-origin roots cannot arise there. External approval beside a
+comment-only contest is not exercised. These runs include no generated,
 check-time or candidate differential cases.

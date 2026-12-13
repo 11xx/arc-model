@@ -144,7 +144,7 @@ patchsetById state identifier = listToMaybe [ p | p <- state.patchsets, p.patchs
 activeVerdicts :: ChangeState -> [Verdict]
 activeVerdicts state = [ v | v <- judgments, v.event `Set.notMember` replaced ]
   where
-    -- a first verdict has no relation to record and enters as Supersedes []
+    -- a first verdict supersedes the empty set: Supersedes []
     judgments = filter ((== Supersedes) . (.relation)) state.verdicts
     replaced  = Set.fromList (concatMap (.supersedes) judgments)
 
