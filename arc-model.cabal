@@ -55,6 +55,16 @@ extra-source-files:
     evidence/repin/3d77fc17/reproduce.sh
     evidence/repin/3d77fc17/permission-replay.py
     evidence/repin/3d77fc17/permission-results.json
+    evidence/repin/ccbfb797/CAPTURE.md
+    evidence/repin/ccbfb797/binary.sha256
+    evidence/repin/ccbfb797/build.txt
+    evidence/repin/ccbfb797/version.txt
+    evidence/repin/ccbfb797/guide.diff
+    evidence/repin/ccbfb797/help.diff
+    evidence/repin/ccbfb797/topics/*.txt
+    evidence/repin/ccbfb797/reproduce.sh
+    evidence/repin/ccbfb797/budget-replay.py
+    evidence/repin/ccbfb797/budget-results.json
 homepage:           https://github.com/11xx/arc-model
 bug-reports:        https://github.com/11xx/arc-model/issues
 
@@ -179,7 +189,9 @@ test-suite spec
   hs-source-dirs:   test, differential
   main-is:          Main.hs
   other-modules:
-      Comparator
+      BudgetCase
+    , BudgetChecks
+    , Comparator
     , Differential.Arc
     , Differential.Compare
     , Differential.IntegrationPlan

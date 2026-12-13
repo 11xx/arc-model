@@ -1,9 +1,9 @@
-{- | Gate budget suspensions, seed eligibility, and enforcement-key rules.
+{- | Gate budget modes, suspensions, seed eligibility, and enforcement-key rules.
 
 Budget timing, perf counters, and system clocks stay outside this pure
-module: callers supply observed instants, declaration health, and raw timing
-classifications, and this module answers the pure authorization rules of C31,
-C32, and C33.
+module: callers supply observed instants, declaration health, declared budget
+modes, and raw timing classifications, and this module answers the pure
+authorization rules of C31, C32, and C33.
 -}
 module Arc.Model.Budget
     ( Instant(..)
@@ -16,11 +16,18 @@ module Arc.Model.Budget
     , admitSuspension
     , resumeSuspensions
     , suspensionCovers
+    , BudgetMode(..)
+    , LayerBudgetMode(..)
+    , layerBudgetMode
+    , effectiveBudgetMode
+    , surfaceBudgetMode
     , BudgetDeclarationHealth(..)
     , BudgetRunTiming(..)
     , BudgetRefusal(..)
     , BudgetJudgment(..)
+    , budgetAccepts
     , judgeGateBudget
+    , RunRecord(..)
     , eligibleAsWorkReference
     , eligibleAsRaiseEvidence
     , eligibleAsBasePassSeed
@@ -33,7 +40,8 @@ import Arc.Model.Identifiers ( ActorId, GateName )
 import Arc.Model.Observed ( newest )
 
 import Data.Char ( isSpace )
-import Data.Maybe ( isNothing )
+import Data.List.NonEmpty ( nonEmpty )
+import Data.Maybe ( fromMaybe, isNothing, mapMaybe )
 import Data.Set ( Set )
 import Data.Set qualified as Set
 
@@ -119,6 +127,53 @@ suspensionCovers now gate suspension
   && maybe True (now <) suspension.resumedAt
   && (Set.null suspension.gates || Set.member gate suspension.gates)
 
+-- C31
+-- | How an over-budget measured pass is treated, ordered by strictness:
+-- @'Advisory' < 'Legacy' < 'Hard'@.
+data BudgetMode = Advisory
+                | Legacy
+                | Hard
+  deriving stock (Eq, Ord, Show, Enum, Bounded)
+
+-- | The mode keys one applicable declaration layer sets for a gate: the
+-- gate's own @budget_mode@ and the layer's @[budget] mode@, beside whether
+-- the layer budgets the gate at all.
+data LayerBudgetMode = LayerBudgetMode
+  { budgetsGate :: !Bool
+  , gateMode    :: !(Maybe BudgetMode)
+  , tableMode   :: !(Maybe BudgetMode)
+  }
+  deriving stock (Eq, Ord, Show)
+
+-- C31
+{- | The mode one layer contributes, if any. A layer that budgets the gate
+contributes the strictest mode key it sets, or 'Legacy' when it sets none:
+an unmarked budgeted gate stays legacy. A layer that does not budget the
+gate contributes only a @[budget] mode@ it declares.
+-}
+layerBudgetMode :: LayerBudgetMode -> Maybe BudgetMode
+layerBudgetMode layer
+  | layer.budgetsGate = Just (fromMaybe Legacy declared)
+  | otherwise         = layer.tableMode
+  where
+    declared = max layer.gateMode layer.tableMode
+
+-- C31
+{- | The effective mode across every applicable destination, change-head,
+operator, staging and landing-member layer: the strictest any of them
+contributes, so a proposing layer cannot weaken another. With no
+contribution the gate is unmarked and stays 'Legacy'.
+-}
+effectiveBudgetMode :: [LayerBudgetMode] -> BudgetMode
+effectiveBudgetMode = maybe Legacy maximum . nonEmpty . mapMaybe layerBudgetMode
+
+-- C31, C30
+-- | The mode a surface judges with: publication resolves 'Advisory' to
+-- 'Legacy'; 'Hard' and 'Legacy' are unchanged everywhere.
+surfaceBudgetMode :: GateEvent -> BudgetMode -> BudgetMode
+surfaceBudgetMode Publication Advisory = Legacy
+surfaceBudgetMode _           mode     = mode
+
 -- | Declaration-level budget health. None of these errors can be lifted by
 -- a budget suspension.
 data BudgetDeclarationHealth = BudgetDeclarationValid
@@ -146,21 +201,39 @@ data BudgetRefusal = BudgetRefusedDeclaration BudgetDeclarationHealth
 data BudgetJudgment = BudgetAccepted
                     | BudgetExcused
                     | BudgetSuspended SuspensionId
+                    | BudgetAdvisoryOverrun
                     | BudgetRefused BudgetRefusal
+  deriving stock (Eq, Ord, Show)
+
+-- | Whether a judgment lets the run answer its gate.
+budgetAccepts :: BudgetJudgment -> Bool
+budgetAccepts (BudgetRefused _) = False
+budgetAccepts _accepted         = True
+
+-- | What the ledger recorded about the conditions of a run beside its
+-- timing: nothing further, a suspension in force for it, or acceptance as
+-- an advisory overrun.
+data RunRecord = RecordedPlain
+               | RecordedUnderSuspension
+               | RecordedAdvisoryOverrun
   deriving stock (Eq, Ord, Show)
 
 -- C31
 {- | Judge one gate run against its declaration health, raw outcome, timing,
-and the judging ledger's suspensions at @now@.
+effective budget mode, and the judging ledger's suspensions at @now@.
 
-While a local suspension covers a gate, an over-budget passing run is accepted
-for integration as of the moment of judgment: an earlier receipt counts while
-active and is refused again once the suspension ends. Failing or not-admitted
-gates, unmeasured runs, declaration-level budget errors, and publication are
-never lifted by a suspension.
+The surface mode decides an overrun: publication resolves 'Advisory' to
+'Legacy'. 'Hard' refuses every overrun, including a busy-host excuse or a
+suspension. 'Legacy' accepts one only through a busy-host excuse or, for
+integration, a local suspension in force at the moment of judgment.
+'Advisory' accepts a completed measured integration pass as an advisory
+overrun when neither of those already accepts it. Failing or not-admitted
+gates (timeouts among the failures), unmeasured runs and declaration-level
+budget errors refuse under every mode.
 -}
 judgeGateBudget
   :: GateEvent
+  -> BudgetMode
   -> GateName
   -> GateResult
   -> BudgetDeclarationHealth
@@ -168,39 +241,48 @@ judgeGateBudget
   -> Instant
   -> [BudgetSuspension]
   -> BudgetJudgment
-judgeGateBudget operation gate result declarationHealth timing now suspensions
+judgeGateBudget operation declared gate result declarationHealth timing now suspensions
   | declarationHealth /= BudgetDeclarationValid = BudgetRefused (BudgetRefusedDeclaration declarationHealth)
   | result /= GatePass                          = BudgetRefused (BudgetRefusedGateOutcome result)
   | otherwise = case timing of
       RunWithinBudget    -> BudgetAccepted
-      RunBusyHostExcused -> BudgetExcused
       RunUnmeasured      -> BudgetRefused BudgetRefusedUnmeasured
-      RunOverBudget -> case operation of
-        Publication -> BudgetRefused BudgetRefusedOverBudget
-        Integration -> case newest (filter (suspensionCovers now gate) suspensions) of
-          Just active -> BudgetSuspended active.suspensionId
-          Nothing     -> BudgetRefused BudgetRefusedOverBudget
+      RunBusyHostExcused
+        | mode == Hard   -> BudgetRefused BudgetRefusedOverBudget
+        | otherwise      -> BudgetExcused
+      RunOverBudget -> case (mode, suspended) of
+        (Hard, _)            -> BudgetRefused BudgetRefusedOverBudget
+        (_, Just active)     -> BudgetSuspended active.suspensionId
+        (Advisory, Nothing)  -> BudgetAdvisoryOverrun
+        (Legacy, Nothing)    -> BudgetRefused BudgetRefusedOverBudget
+  where
+    mode      = surfaceBudgetMode operation declared
+    suspended = case operation of
+      Integration -> newest (filter (suspensionCovers now gate) suspensions)
+      Publication -> Nothing
 
 -- C31
 -- | Whether a clean direct pass may serve as a busy-host work reference:
--- within budget, unexcused, and recorded under no budget suspension.
-eligibleAsWorkReference :: GateResult -> BudgetRunTiming -> Bool -> Bool
-eligibleAsWorkReference result timing recordedUnderSuspension
-  = result == GatePass && timing == RunWithinBudget && not recordedUnderSuspension
+-- within budget, unexcused, and recorded plainly.
+eligibleAsWorkReference :: GateResult -> BudgetRunTiming -> RunRecord -> Bool
+eligibleAsWorkReference result timing record
+  = result == GatePass && timing == RunWithinBudget && record == RecordedPlain
 
 -- C32
--- | Whether a clean direct pass may establish need for a budget raise:
--- over the destination budget, unexcused, and recorded under no suspension.
-eligibleAsRaiseEvidence :: GateResult -> BudgetRunTiming -> Bool -> Bool
-eligibleAsRaiseEvidence result timing recordedUnderSuspension
-  = result == GatePass && timing == RunOverBudget && not recordedUnderSuspension
+{- | Whether a clean direct pass may establish need for a budget raise: over
+the destination budget, unexcused, and recorded plainly, so neither a
+suspended run nor an advisory overrun earns a raise.
+-}
+eligibleAsRaiseEvidence :: GateResult -> BudgetRunTiming -> RunRecord -> Bool
+eligibleAsRaiseEvidence result timing record
+  = result == GatePass && timing == RunOverBudget && record == RecordedPlain
 
 -- C33
 -- | Whether a clean direct pass may seed a cross-change base pass:
--- within budget, unexcused, and recorded under no budget suspension.
-eligibleAsBasePassSeed :: GateResult -> BudgetRunTiming -> Bool -> Bool
-eligibleAsBasePassSeed result timing recordedUnderSuspension
-  = result == GatePass && timing == RunWithinBudget && not recordedUnderSuspension
+-- within budget, unexcused, and recorded plainly.
+eligibleAsBasePassSeed :: GateResult -> BudgetRunTiming -> RunRecord -> Bool
+eligibleAsBasePassSeed result timing record
+  = result == GatePass && timing == RunWithinBudget && record == RecordedPlain
 
 -- | Keys present in one @[budget]@ table declaration.
 data BudgetTable = BudgetTable

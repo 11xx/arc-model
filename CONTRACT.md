@@ -641,8 +641,9 @@ blocker still applies." `arc iterating --help`; `arc begin --help`,
 
 **Rule.** A gate is declared by name with a command, an optional timeout,
 optional profiles, optional events, an optional selector (C29), an optional
-environment probe, an optional `invariants` file path (C45), and optional
-`budget` / `interface_budget` limits (C31, C45). Unknown `.arc/gates.toml`
+environment probe, an optional `invariants` file path (C45), optional
+`budget` / `interface_budget` limits, and an optional `budget_mode` (C31,
+C45). Unknown `.arc/gates.toml`
 keys refuse. The project's write confinement (C43) is part of every gate's
 declaration. Its event set selects integration, publication,
 or both; an omitted set selects both. Required integration gates exclude
@@ -1494,7 +1495,10 @@ most recent successful publication pass. `--skip-green` reuses a complete
 publication pass at the same tree and environment.
 
 **Status.** Settled. C31 and C32 govern current budgets and raises for fresh
-and cached publication, with repository authority from the recorded integration
+and cached publication on the strict publication surface: an `advisory`
+budget mode resolves to `legacy` there and `hard` stays `hard`, so an
+overrun that integration accepted as advisory is refused at publication.
+Repository authority from the recorded integration
 destination or associated open change, plus the publication tree's additions
 and tightenings and current operator policy. An arbitrary branch cannot
 authorize its own raise; unavailable repository budget authority leaves
@@ -1507,21 +1511,54 @@ coverage; running the checks, recording the publication, choosing the
 failure's integration interval, recognizing a complete publication receipt,
 and retaining its Git objects are effects outside the pure model.
 
-**Source.** The guide, "Files"; `arc publication --help`.
+**Source.** The guide, "Files"; `arc publication --help` ("Fresh and cached
+receipts must meet current budgets on the strict publication surface
+(advisory mode resolves to legacy; hard stays hard)").
 
-**Realized by.** `publicationAt`, `publicationEvidence`, `gateGreenFor`.
+**Realized by.** `publicationAt`, `publicationEvidence`, `gateGreenFor`;
+`surfaceBudgetMode` in `Arc.Model.Budget` for the publication surface's
+mode.
 
 ### C31. Current gate budgets, suspensions, and total rules
 
 **Rule.** A raw passing outcome is green only if its selected receipt fits the
-budget in force when read, the busy-host rule below excuses its overrun, or an
-active budget suspension on the judging ledger covers the gate for integration.
-Clock equality passes; one millisecond over fails unless excused or suspended.
+budget in force when read, or its effective budget mode (below) accepts the
+overrun. Clock equality passes; one millisecond over is an overrun. A raw pass
+stays `pass` in the ledger whatever the budget judge answers.
 A budgeted receipt needs `run_ms`; legacy, imported or attested evidence without
 it is unmeasured, and `duration_ms` never substitutes. Budget is outside
 execution identity: choose the structurally newest eligible receipt first,
 then judge timing, without searching older faster passes or implicitly rerunning.
 A later reduction changes current applicability, never historical authorization.
+
+A gate's budget mode is `advisory`, `legacy` or `hard`, from its own
+`budget_mode` key or its layer's `[budget] mode`. An unmarked budgeted gate is
+`legacy`. The effective mode is the strictest (`hard > legacy > advisory`) of
+the applicable destination, change-head, operator and staging declarations,
+and of every member of a mixed landing, so a proposing branch cannot weaken
+its destination: a head that marks the gate `advisory`, or removes the mark,
+beside a `legacy` or `hard` destination is judged `legacy` or `hard`. A head
+may tighten. Budgets and modes are outside execution identity; reuse selects
+the structurally eligible receipt and then rejudges it under the current
+budget and mode, never searching older runs or retrying, and a refusal needs
+`arc verify --rerun`. Publication resolves `advisory` to `legacy` (C30).
+
+The effective mode decides an overrun. `hard` refuses it even when the
+busy-host rule would excuse it or a suspension covers the gate. `legacy`
+accepts it only through the busy-host rule or, for integration, an active
+suspension. `advisory` accepts a completed measured integration pass as
+`advisory-overrun`, with a warning on the first slow pass. Under every mode a
+failure, a timeout, missing timing, evidence at another tree, a declaration
+error and every other blocker still refuse, and a standing review refusal is
+unaffected by the budget judge. An advisory overrun never becomes a work
+reference, raise evidence (C32) or base-pass seed (C33), and sets no target.
+Guarded integrations and landings record per-gate `gate_budget_authorizations`
+(effective mode, surface and acceptance basis) beside `gate_evidence`. The
+first completed landing that relies on an advisory overrun opens one active
+performance item per overrun group; performance items are visibility only and
+never block. Non-legacy modes and advisory overruns adopt store format 17;
+readers through format 16 refuse it, and unmarked legacy stores keep their
+prior formats.
 
 The busy-host rule (`arc guide gate-costs`) excuses an overrun only when every
 condition of the rule version its receipt names holds. Version 2, the current
@@ -1552,8 +1589,9 @@ readers through format 11 refuse it.
 (lead-only under `arc guide rules-rounds`) sets budget judgment aside on the
 judging ledger for at most 24 hours from its start; omitting `GATE` covers
 every gate. `arc gates resume` ends every suspension in force on that ledger.
-While a local suspension covers a gate, an over-budget passing run is accepted
-wherever integration or candidate evidence is judged, at judgment time: an
+While a local suspension covers a gate under a mode other than `hard`, an
+over-budget passing run is accepted wherever integration or candidate evidence
+is judged, at judgment time: an
 earlier over-budget receipt counts while active, and once the suspension ends
 the same receipt is refused again. Nothing else changes: a failing or
 not-admitted gate still refuses, an unmeasured pass stays unmeasured, a
@@ -1597,7 +1635,28 @@ adopted before budget verification/reuse, evidence, authorization or consuming
 imports; readers through 8 refuse. Reads alone and budget-free writes do not
 adopt it.
 
-**Status.** Settled on enforcement keys, busy-host Version 2 (with waited-CPU
+**Status.** Settled on budget modes: strictest-layer resolution with
+`legacy` for an unmarked gate, publication resolving `advisory` to `legacy`,
+`hard` refusing every overrun, `advisory` accepting only completed measured
+integration passes, and advisory overruns seeding nothing. Unsettled, with
+the model's reading named:
+
+- *Mode keys within one layer.* The guide names a gate's `budget_mode` and a
+  layer's `[budget] mode` without saying how they combine. Readings: (i) the
+  stricter of the two, as across layers; (ii) the gate's key overrides the
+  table's. The model takes (i), so no key loosens another.
+- *A layer that budgets no gate.* Readings: (i) its `[budget] mode`
+  contributes to the strictest; (ii) only layers budgeting the gate
+  contribute. The model takes (i). A layer that sets neither a budget nor a
+  mode contributes nothing, so absence never yields an unrequested `legacy`.
+- *Label of an accepted overrun with more than one basis.* The guide lists
+  busy-host proof and suspension as `legacy`'s bases and `advisory-overrun`
+  as `advisory`'s, without ordering them when several apply under
+  `advisory`. Readings: (i) an excuse, then a suspension, then the advisory
+  basis; (ii) the advisory basis whenever the mode is `advisory`. The model
+  takes (i). Acceptance is the same under both.
+
+Settled on enforcement keys, busy-host Version 2 (with waited-CPU
 coverage) and Version 1, and budget suspension semantics (bounded <= 24h,
 store-local, early resume, integration and candidate judgments, never
 lifting failures, declaration errors or publication, and never seeding
@@ -1605,14 +1664,19 @@ references, raises or base passes). Any role can resume. An interface budget
 requires an ordinary budget at most as large. A layer without an interface
 override applies its ordinary limit, capping wider layers. Only ordinary
 budgets contribute to the total.
-The model realizes suspension admission, coverage,
-budget judgment under suspensions, reference/raise/base-pass non-seeding, and
-`[budget]` enforcement-key rules in `Arc.Model.Budget`, while keeping wall
+The model realizes mode resolution, suspension admission, coverage,
+budget judgment under modes and suspensions, reference/raise/base-pass
+non-seeding, and `[budget]` enforcement-key rules in `Arc.Model.Budget`,
+while keeping performance items, recorded authorizations, wall
 clocks, durations, instruction counts, host load, budget layering, declaration
 totals, timeouts, and store-format admission outside the pure model.
 
-**Source.** `arc guide gates` (budget rules and suspensions),
-`arc guide gate-costs`
+**Source.** `arc guide gates` (budget rules, `budget_mode`, "effective
+`budget_mode` takes the strictest (`hard > legacy > advisory`) ... so a
+proposing branch cannot weaken its destination. Unmarked budgeted gates stay
+`legacy`", "Overruns depend on effective mode", suspensions),
+`arc guide gate-costs` (overrun observation and performance items),
+`arc guide schemas` (store format 17),
 (canonical busy-host rule Version 2 and Version 1; "A [budget] table enforces
 when it has no `landing` key, the empty table included, or when beside
 `landing` it sets `total`, `raise`, `raise_per` or `exclude` to other than its
@@ -1622,10 +1686,11 @@ suspend` is a lead's), `arc guide gates-together`, `arc gates suspend --help`,
 `arc candidate verify --help`, `arc candidate select --help`,
 `arc candidate promote --help`, `arc accept --help`, `arc land --help`.
 
-**Realized by.** `admitSuspension`, `suspensionCovers`, `judgeGateBudget`,
-`eligibleAsWorkReference`, `eligibleAsRaiseEvidence`, `eligibleAsBasePassSeed`,
-and `budgetTableEnforces` in `Arc.Model.Budget` for suspension and
-enforcement-key semantics. Durations, instruction counts, host load, budget
+**Realized by.** `layerBudgetMode`, `effectiveBudgetMode`,
+`surfaceBudgetMode`, `admitSuspension`, `suspensionCovers`, `judgeGateBudget`,
+`budgetAccepts`, `eligibleAsWorkReference`, `eligibleAsRaiseEvidence`,
+`eligibleAsBasePassSeed`, and `budgetTableEnforces` in `Arc.Model.Budget`
+for mode, suspension and enforcement-key semantics. Durations, instruction counts, host load, budget
 layering, declaration totals, timeouts and store-format admission are outside
 the model's observations; `Arc.Model.Decision` gate checks read raw success or
 failure qualified by modeled coverage and assume C31's external budget judgment
@@ -1644,8 +1709,8 @@ removal with no total, then declare budgets and the total in a following
 change.
 
 A gate raise needs the newest direct execution at the exact clean stable head,
-matching destination command and environment, unexcused and recorded under no
-budget suspension (C31), passing above
+matching destination command and environment, unexcused, recorded under no
+budget suspension and not accepted as an advisory overrun (C31), passing above
 the destination budget and within the proposed one. Reuse, rewritten coordinates, attestation,
 bypass and measurement cannot establish need. A clean accepted batch may.
 The increment is `old * raise * min(1, added / raise_per)`, floored to whole
@@ -1687,12 +1752,14 @@ acceptance.
 **Source.** `arc guide gate-raises` (the raise need "be unexcused and recorded
 under no suspension"; "Head matching follows `signature_only` and
 `role_additions` rewrites when the tree, diff, and destination are unchanged"),
+`arc guide gates` ("Advisory overruns never set targets, seed work
+references or base passes, or earn raises"),
 `arc guide gate-costs` ("A removed gate that has a budget on the destination
 keeps it; one that has none cannot be given one, so a change cannot both
 remove it and declare a total"), `arc gates raise --help`.
 
 **Realized by.** `eligibleAsRaiseEvidence` in `Arc.Model.Budget` for the
-unexcused and no-suspension precondition. Counted Git growth, direct timing,
+unexcused, no-suspension and no-advisory-overrun precondition. Counted Git growth, direct timing,
 immutable raise sets, rewrite matching and snapshot acquisition are outside
 the model. This is a documented but unrealized authorization protocol, not an
 alternative approval waiver.
@@ -1704,7 +1771,7 @@ a change cannot opt itself in. Authoritative completion retains clean stable
 local timed integration executions at the installed tree, with declaration,
 coverage, environment, profile, source coordinates and digests. Reuse, bypass,
 attestation, untimed, excused, suspended (recorded under a budget suspension),
-over-budget and dirty-waived evidence establish none.
+advisory-overrun, over-budget and dirty-waived evidence establish none.
 Empty snapshots establish none and obscure no gate's older entry.
 
 Each gate's first observation may use its newest eligible retained local
@@ -1745,10 +1812,12 @@ falsify.
 **Status.** Settled.
 
 **Source.** `arc guide base-passes`, `arc guide gates-together`,
+`arc guide gates` (advisory overruns seed no base pass),
 `arc publication --help`, `arc verify --help`, `arc accept --help`.
 
 **Realized by.** `eligibleAsBasePassSeed` in `Arc.Model.Budget` for the
-unexcused, within-budget, and no-suspension seed precondition. Cross-change
+unexcused, within-budget, no-suspension and no-advisory-overrun seed
+precondition. Cross-change
 baselines, retention, authority proofs and Git paths remain outside the model.
 It does model same-change source selection in
 C29. Publication callers must resolve C33's additional obligations externally;

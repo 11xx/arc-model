@@ -3,6 +3,7 @@
 module Main ( main ) where
 
 import Arc.Model
+import BudgetChecks ( budgetChecks, budgetProperties, budgetAnswers )
 import Comparator ( comparatorChecks )
 import DebtFixtures ( debtFixtureChecks )
 import Fixtures ( fixtureChecks )
@@ -44,6 +45,7 @@ main = do
   when ("--subject-answers" `elem` args) (Bytes.putStrLn (encode subjectAnswers) >> exitSuccess)
   when ("--scope-answers" `elem` args) (Bytes.putStrLn (encode scopeAnswers) >> exitSuccess)
   when ("--permission-answers" `elem` args) (Bytes.putStrLn (encode permissionAnswers) >> exitSuccess)
+  when ("--budget-answers" `elem` args) (Bytes.putStrLn (encode budgetAnswers) >> exitSuccess)
   let seed  = maybe defaultSeed read (optionValue "--seed" args)
       tests = maybe defaultTests read (optionValue "--tests" args)
   putStrLn ("arc-model spec: comparison revision " <> comparisonRevision)
@@ -52,11 +54,12 @@ main = do
 
   propertyResults <- propertyChecks seed tests
   repinResults <- sequence [ runProperty name (seed + index * 19) tests prop | (index, (name, prop)) <- zip [1 :: Int ..] repinProperties ]
+  budgetResults <- sequence [ runProperty name (seed + index * 23) tests prop | (index, (name, prop)) <- zip [1 :: Int ..] budgetProperties ]
   mutantResults   <- mutantChecks
   coverage        <- coverageCheck seed tests
   sandbox         <- sandboxChecks
   provenance      <- provenanceChecks
-  let checks   = subjectChecks <> permissionChecks <> scopeChecks <> repinChecks <> repinResults <> fixtureChecks <> gateTierChecks <> debtFixtureChecks <> comparatorChecks <> sandbox <> provenance <> propertyResults <> mutantResults <> [coverage]
+  let checks   = subjectChecks <> permissionChecks <> scopeChecks <> repinChecks <> repinResults <> budgetChecks <> budgetResults <> fixtureChecks <> gateTierChecks <> debtFixtureChecks <> comparatorChecks <> sandbox <> provenance <> propertyResults <> mutantResults <> [coverage]
       failures = filter (not . (.passed)) checks
   mapM_ printCheck checks
   putStrLn ""

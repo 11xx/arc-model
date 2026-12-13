@@ -43,7 +43,10 @@ checks which model reaches that decision. The pure model takes the resolved
 review coordinate as input. A recorder's separate model carries no review
 authority. The [first-verdict comparison](evidence/repin/3d77fc17/CAPTURE.md)
 checks that independent first judgments compete like a fork and that a
-standing change request blocks debt and external approval alike.
+standing change request blocks debt and external approval alike. The
+[budget-mode comparison](evidence/repin/ccbfb797/CAPTURE.md) judges the same
+slow histories under each mode, beside review refusals, failures and
+publication.
 
 A debt declared as `ineligible-review` is cleared only by an audit, or a verdict on
 the shipped patchset, whose own routing assessment is eligible, bound to its
@@ -57,11 +60,14 @@ changes), optional `invariants` file, and validated gate trailers (`Witness:`,
 `Change-size: interface`) are part of each gate's declaration identity, so a
 pass under another confinement, invariant list, or trailer set does not answer
 it. Evidence keeps its event, so a publication pass cannot authorize
-integration. `Arc.Model.Budget` models bounded store-local gate budget
-suspensions (up to 24h, integration-only, never lifting failures, declaration
-errors, unmeasured runs, or publication, and excluding suspended runs from
-work references, raise evidence, and base-pass seeds) and `[budget]`
-enforcement keys. Delta selectors can offer reuse only from matching green
+integration. `Arc.Model.Budget` models budget modes (`advisory`, `legacy`,
+`hard`, resolved to the strictest layer so a proposing branch cannot weaken
+its destination, with publication judging `advisory` as `legacy`), bounded
+store-local gate budget suspensions (up to 24h, integration-only, never
+lifting failures, declaration errors, unmeasured runs, publication or `hard`
+budgets), the exclusion of suspended runs and advisory overruns from work
+references, raise evidence, and base-pass seeds, and `[budget]` enforcement
+keys. Delta selectors can offer reuse only from matching green
 source evidence, with complete known selections and retained provenance.
 `publicationEvidence` answers the local publication tier without requiring a
 change or a review verdict. Selector execution, publication receipts, timing

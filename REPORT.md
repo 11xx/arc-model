@@ -1184,6 +1184,11 @@ under unsettled design would have to be settled first.
 ## Comparison revision
 
 comparisonRevision names source revision
+ccbfb797a8fb5d6efb335c665168307d629d21aa. The clean comparison
+executable has build revision `ccbfb797a8fb5d6efb335c665168307d629d21aa`.
+Its SHA-256 is `eaa7084c4b963106208947ec74c8f3bdc4bd163cbcd391b549628594feccd840`.
+The [budget-mode comparison](evidence/repin/ccbfb797/CAPTURE.md) uses the
+preceding source revision
 3d77fc1779f1a99ed548b36d5ce8e0c277de6ae2. The clean comparison
 executable has build revision `3d77fc1779f1a99ed548b36d5ce8e0c277de6ae2`.
 Its SHA-256 is `8c97e4124c68c17ee1f669aee98601ba4796b6529229707260308a576ecccb03`.
@@ -1853,6 +1858,12 @@ still choose differently. Each is a deliberate choice, not an oversight.
   standing request as blocking debt and external approval, and names debt
   as available to approval-only forks. It names neither comment-only tips
   nor an external approval beside approval-only tips.
+- **Budget modes (C31).** The model combines a gate's `budget_mode` with
+  its layer's `[budget] mode` by the stricter of the two, lets a layer that
+  budgets no gate contribute its table mode, and labels an overrun that an
+  excuse or a suspension accepts under `advisory` by that basis before the
+  advisory one. The guide orders modes across layers but says none of these
+  three things.
 - **Claim episodes.** A claim's expiry is modelled as a fact about liveness
   only. Stage budgets, staleness, and claim generation are not modelled.
 
@@ -3683,3 +3694,112 @@ unexercised. A single store's second judgment observes its first, so
 same-origin roots cannot arise there. External approval beside a
 comment-only contest is not exercised. These runs include no generated,
 check-time or candidate differential cases.
+
+## Re-pin at ccbfb797
+
+The [public capture](evidence/repin/ccbfb797/CAPTURE.md) compares the clean
+executable `arc 2026.9.29`, build `ccbfb797a8fb5d6efb335c665168307d629d21aa`,
+SHA-256 `eaa7084c4b963106208947ec74c8f3bdc4bd163cbcd391b549628594feccd840`,
+with 3d77fc17. The [guide](evidence/repin/ccbfb797/guide.diff) and
+[help](evidence/repin/ccbfb797/help.diff) differences cover three topics and
+three help surfaces. The map, both indexes and the remaining 75 topics agree.
+The contract was reconciled with these differences before any replay.
+
+### Contract classification
+
+| Public surface | Permission and boundary |
+| --- | --- |
+| [Gates](evidence/repin/ccbfb797/topics/gates.txt), `verify` (C12, C31) | A gate's `budget_mode` and a layer's `[budget] mode` are `advisory`, `legacy` or `hard`; unmarked is `legacy`. The effective mode is the strictest of every applicable layer and landing member, so a proposing branch cannot weaken its destination. `hard` refuses every overrun, even excused or suspended. `legacy` keeps busy-host proof and suspensions. `advisory` accepts completed measured integration passes as `advisory-overrun`. Failures, timeouts, missing timing, stale trees and other blockers still refuse. Within-layer combination, table-only layers and the label under several bases are unsettled (C31). |
+| `publication` (C30) | The strict publication surface resolves `advisory` to `legacy`; `hard` stays `hard`. |
+| The same topic (C32, C33) | Advisory overruns never earn raises, seed work references or base passes, or set targets. |
+| [Gate costs](evidence/repin/ccbfb797/topics/gate-costs.txt), `gates` | Overrun groups and performance items are reads. An item opens on the first completed landing relying on an advisory overrun and never blocks. `gates init` writes `[budget] mode = "advisory"`. None records gate evidence. |
+| [Schemas](evidence/repin/ccbfb797/topics/schemas.txt) | Store format 17 fences non-legacy modes, advisory-overrun receipts and `gate_budget_authorizations`. Store admission is outside the model. |
+
+### Budget modes
+
+The model gains `BudgetMode`, strictest-layer resolution
+(`effectiveBudgetMode`), the publication surface (`surfaceBudgetMode`) and
+an advisory overrun judgment. The seed predicates take the run's recorded
+condition, so an advisory overrun seeds nothing. The
+[budget replay](evidence/repin/ccbfb797/budget-replay.py) runs 34 histories
+in the sandbox. Each one compares the model's verify exit, check exit,
+whether `gates-not-green` is absent, and the documented budget label where
+one applies. A slow gate runs 300 ms against a 50 ms budget, and no
+within-budget reference exists, so the busy-host rule cannot excuse it.
+[Rows](evidence/repin/ccbfb797/budget-results.json) keep both answers and
+what Arc reported beside them.
+
+These 33 rows agree:
+
+- **Mode on the same slow history.** `legacy-unmarked-slow`, `legacy-slow`
+  and `hard-slow` refuse (verify 1, check 5). `advisory-slow` and
+  `table-advisory-slow` accept with `advisory-overrun` and a warning. The
+  `legacy-fast`, `advisory-fast` and `hard-fast` controls accept.
+  `table-hard-gate-advisory` and `table-advisory-gate-legacy` refuse. That
+  is consistent with the model's stricter-key reading but doesn't settle it,
+  since the override reading agrees on the second row.
+- **A standing review refusal.** `advisory-request` refuses with 3 and no
+  gates blocker, so the advisory acceptance holds while the review blocks.
+  `legacy-request` refuses with 3 and the gates blocker as well.
+- **Refusals advisory never lifts.** `advisory-fail`, `advisory-timeout`
+  (killed at ten budgets), `advisory-unmeasured` (attested, no `run_ms`),
+  `advisory-witness-empty` (`Witness: none ()`), `advisory-witness-excess`
+  (four witnesses) and `advisory-invariants-missing` refuse (verify 1,
+  check 5). `advisory-stale` passes verify at the first patchset and checks 5
+  once a later patchset is approved.
+- **Suspensions.** `hard-suspended` refuses. `legacy-suspended` accepts as
+  `suspended`.
+- **A proposing branch.** `weaken-legacy-advisory`,
+  `weaken-unmarked-advisory`, `weaken-hard-advisory`,
+  `weaken-table-hard-advisory`, `tighten-advisory-hard` and
+  `unmark-advisory` all refuse: the strictest layer binds.
+- **Integration and publication.** `advisory-integrate` integrates. The dry
+  run's plan and the integration event both carry
+  `gate_budget_authorizations` with effective mode `advisory`, surface
+  `integration` and basis `advisory-overrun`. One active priority
+  performance item appears after the landing and none before it. Publication
+  of that tree refuses (`publication-advisory-slow`), as do the
+  publication-only `publication-advisory-only-slow`, `publication-legacy-slow`
+  and `publication-hard-slow`. `publication-advisory-fast` passes.
+
+**An advisory overrun under a suspension (C31, unsettled).** In
+`advisory-suspended` a lead's suspension covers the gate and its mode is
+`advisory`. Both sides accept, with verify 0 and check 0. The model labels
+the run `suspended` under reading (i), where a suspension precedes the
+advisory basis. Arc labels it `advisory-overrun`, which is reading (ii).
+The guide orders neither. Acceptance agrees. The label decides whether the
+run counts toward advisory performance items. This is a classified contract
+question, not a defect in either side. It is the only difference at this pin.
+
+### Retained comparisons
+
+The [permission](evidence/repin/3d77fc17/permission-results.json),
+[scope](evidence/repin/480b2a85/scope-results.json) and
+[subject](evidence/repin/3a95421e/subject-results.json) replays run beside
+this digest and reproduce their retained bytes. That is 33 permission rows
+with the one classified C8 reading `approved-external`, 47 scope agreements,
+and 14 subject agreements with the bare-name row and two write-admission
+controls. All 230 named differential rows reproduce the 480b2a85 transcripts
+after substituting the comparison revision and normalizing the executable
+path.
+
+| Channel | Named | Agreed | Classified |
+| --- | ---: | ---: | ---: |
+| [Decision](evidence/repin/480b2a85/results-decision.txt) | 61 | 58 | 3 |
+| [Execution](evidence/repin/480b2a85/results-execution.txt) | 67 | 62 | 5 |
+| [Coverage](evidence/repin/480b2a85/results-coverage.txt) | 102 | 100 | 2 |
+
+The four target moves (C12), four unavailable probe observations
+(C15/C42) and one undeclared reviewer (C18) remain encoding differences.
+External beside local (C9) remains unsettled. There were no skips, replay
+failures or unclassified differences. The offline suites pass 792 model
+checks and 102 candidate checks.
+
+The busy-host rule is not exercised: a host-load excuse cannot be produced
+reliably in the sandbox, so `hard` refusing an excuse is checked only in the
+model. Raises, base passes and work references are not driven to show that
+an advisory overrun seeds none. Mixed landings across repositories,
+operator-layer and staging modes, performance item recovery and reopening,
+store format 17 fences, `gates init` and `--parallel` runs are not
+exercised. These runs include no generated, check-time or candidate
+differential cases.

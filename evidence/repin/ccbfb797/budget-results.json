@@ -1,0 +1,770 @@
+[
+  {
+    "case": "legacy-unmarked-slow",
+    "model": {
+      "check": 5,
+      "gates": false,
+      "verify": 1
+    },
+    "arc": {
+      "check": 5,
+      "gates": false,
+      "verify": 1
+    },
+    "agree": true,
+    "observed": {
+      "verify_exit": 1,
+      "blockers": [
+        "gates-not-green"
+      ],
+      "budget_verdicts": [
+        "over-budget"
+      ],
+      "verify_warning": false
+    }
+  },
+  {
+    "case": "legacy-slow",
+    "model": {
+      "check": 5,
+      "gates": false,
+      "verify": 1
+    },
+    "arc": {
+      "check": 5,
+      "gates": false,
+      "verify": 1
+    },
+    "agree": true,
+    "observed": {
+      "verify_exit": 1,
+      "blockers": [
+        "gates-not-green"
+      ],
+      "budget_verdicts": [
+        "over-budget"
+      ],
+      "verify_warning": false
+    }
+  },
+  {
+    "case": "legacy-fast",
+    "model": {
+      "check": 0,
+      "gates": true,
+      "verify": 0
+    },
+    "arc": {
+      "check": 0,
+      "gates": true,
+      "verify": 0
+    },
+    "agree": true,
+    "observed": {
+      "verify_exit": 0,
+      "blockers": [],
+      "budget_verdicts": [
+        "within-budget"
+      ],
+      "verify_warning": false
+    }
+  },
+  {
+    "case": "advisory-slow",
+    "model": {
+      "check": 0,
+      "gates": true,
+      "verdict": "advisory-overrun",
+      "verify": 0
+    },
+    "arc": {
+      "check": 0,
+      "gates": true,
+      "verdict": "advisory-overrun",
+      "verify": 0
+    },
+    "agree": true,
+    "observed": {
+      "verify_exit": 0,
+      "blockers": [],
+      "budget_verdicts": [
+        "advisory-overrun"
+      ],
+      "verify_warning": true
+    }
+  },
+  {
+    "case": "advisory-fast",
+    "model": {
+      "check": 0,
+      "gates": true,
+      "verify": 0
+    },
+    "arc": {
+      "check": 0,
+      "gates": true,
+      "verify": 0
+    },
+    "agree": true,
+    "observed": {
+      "verify_exit": 0,
+      "blockers": [],
+      "budget_verdicts": [
+        "within-budget"
+      ],
+      "verify_warning": false
+    }
+  },
+  {
+    "case": "hard-slow",
+    "model": {
+      "check": 5,
+      "gates": false,
+      "verify": 1
+    },
+    "arc": {
+      "check": 5,
+      "gates": false,
+      "verify": 1
+    },
+    "agree": true,
+    "observed": {
+      "verify_exit": 1,
+      "blockers": [
+        "gates-not-green"
+      ],
+      "budget_verdicts": [
+        "over-budget"
+      ],
+      "verify_warning": false
+    }
+  },
+  {
+    "case": "hard-fast",
+    "model": {
+      "check": 0,
+      "gates": true,
+      "verify": 0
+    },
+    "arc": {
+      "check": 0,
+      "gates": true,
+      "verify": 0
+    },
+    "agree": true,
+    "observed": {
+      "verify_exit": 0,
+      "blockers": [],
+      "budget_verdicts": [
+        "within-budget"
+      ],
+      "verify_warning": false
+    }
+  },
+  {
+    "case": "table-advisory-slow",
+    "model": {
+      "check": 0,
+      "gates": true,
+      "verdict": "advisory-overrun",
+      "verify": 0
+    },
+    "arc": {
+      "check": 0,
+      "gates": true,
+      "verdict": "advisory-overrun",
+      "verify": 0
+    },
+    "agree": true,
+    "observed": {
+      "verify_exit": 0,
+      "blockers": [],
+      "budget_verdicts": [
+        "advisory-overrun"
+      ],
+      "verify_warning": true
+    }
+  },
+  {
+    "case": "table-hard-gate-advisory",
+    "model": {
+      "check": 5,
+      "gates": false,
+      "verify": 1
+    },
+    "arc": {
+      "check": 5,
+      "gates": false,
+      "verify": 1
+    },
+    "agree": true,
+    "observed": {
+      "verify_exit": 1,
+      "blockers": [
+        "gates-not-green"
+      ],
+      "budget_verdicts": [
+        "over-budget"
+      ],
+      "verify_warning": false
+    }
+  },
+  {
+    "case": "table-advisory-gate-legacy",
+    "model": {
+      "check": 5,
+      "gates": false,
+      "verify": 1
+    },
+    "arc": {
+      "check": 5,
+      "gates": false,
+      "verify": 1
+    },
+    "agree": true,
+    "observed": {
+      "verify_exit": 1,
+      "blockers": [
+        "gates-not-green"
+      ],
+      "budget_verdicts": [
+        "over-budget"
+      ],
+      "verify_warning": false
+    }
+  },
+  {
+    "case": "advisory-request",
+    "model": {
+      "check": 3,
+      "gates": true,
+      "verdict": "advisory-overrun",
+      "verify": 0
+    },
+    "arc": {
+      "check": 3,
+      "gates": true,
+      "verdict": "advisory-overrun",
+      "verify": 0
+    },
+    "agree": true,
+    "observed": {
+      "verify_exit": 0,
+      "blockers": [
+        "no-valid-approval"
+      ],
+      "budget_verdicts": [
+        "advisory-overrun"
+      ],
+      "verify_warning": true
+    }
+  },
+  {
+    "case": "legacy-request",
+    "model": {
+      "check": 3,
+      "gates": false,
+      "verify": 1
+    },
+    "arc": {
+      "check": 3,
+      "gates": false,
+      "verify": 1
+    },
+    "agree": true,
+    "observed": {
+      "verify_exit": 1,
+      "blockers": [
+        "no-valid-approval",
+        "gates-not-green"
+      ],
+      "budget_verdicts": [
+        "over-budget"
+      ],
+      "verify_warning": false
+    }
+  },
+  {
+    "case": "advisory-fail",
+    "model": {
+      "check": 5,
+      "gates": false,
+      "verify": 1
+    },
+    "arc": {
+      "check": 5,
+      "gates": false,
+      "verify": 1
+    },
+    "agree": true,
+    "observed": {
+      "verify_exit": 1,
+      "blockers": [
+        "gates-not-green"
+      ],
+      "budget_verdicts": [
+        "over-budget"
+      ],
+      "verify_warning": false
+    }
+  },
+  {
+    "case": "advisory-timeout",
+    "model": {
+      "check": 5,
+      "gates": false,
+      "verify": 1
+    },
+    "arc": {
+      "check": 5,
+      "gates": false,
+      "verify": 1
+    },
+    "agree": true,
+    "observed": {
+      "verify_exit": 1,
+      "blockers": [
+        "gates-not-green"
+      ],
+      "budget_verdicts": [
+        "over-budget"
+      ],
+      "verify_warning": false
+    }
+  },
+  {
+    "case": "advisory-unmeasured",
+    "model": {
+      "check": 5,
+      "gates": false,
+      "verify": 1
+    },
+    "arc": {
+      "check": 5,
+      "gates": false,
+      "verify": 1
+    },
+    "agree": true,
+    "observed": {
+      "verify_exit": 1,
+      "blockers": [
+        "gates-not-green"
+      ],
+      "budget_verdicts": [
+        "unmeasured"
+      ],
+      "verify_warning": false
+    }
+  },
+  {
+    "case": "advisory-witness-empty",
+    "model": {
+      "check": 5,
+      "gates": false,
+      "verify": 1
+    },
+    "arc": {
+      "check": 5,
+      "gates": false,
+      "verify": 1
+    },
+    "agree": true,
+    "observed": {
+      "verify_exit": 1,
+      "blockers": [
+        "gates-not-green"
+      ],
+      "budget_verdicts": [
+        "unmeasured"
+      ],
+      "verify_warning": false
+    }
+  },
+  {
+    "case": "advisory-witness-excess",
+    "model": {
+      "check": 5,
+      "gates": false,
+      "verify": 1
+    },
+    "arc": {
+      "check": 5,
+      "gates": false,
+      "verify": 1
+    },
+    "agree": true,
+    "observed": {
+      "verify_exit": 1,
+      "blockers": [
+        "gates-not-green"
+      ],
+      "budget_verdicts": [
+        "unmeasured"
+      ],
+      "verify_warning": false
+    }
+  },
+  {
+    "case": "advisory-invariants-missing",
+    "model": {
+      "check": 5,
+      "gates": false,
+      "verify": 1
+    },
+    "arc": {
+      "check": 5,
+      "gates": false,
+      "verify": 1
+    },
+    "agree": true,
+    "observed": {
+      "verify_exit": 1,
+      "blockers": [
+        "gates-not-green"
+      ],
+      "budget_verdicts": [
+        "unmeasured"
+      ],
+      "verify_warning": false
+    }
+  },
+  {
+    "case": "advisory-stale",
+    "model": {
+      "check": 5,
+      "gates": false,
+      "verify": 0
+    },
+    "arc": {
+      "check": 5,
+      "gates": false,
+      "verify": 0
+    },
+    "agree": true,
+    "observed": {
+      "verify_exit": 0,
+      "blockers": [
+        "gates-not-green"
+      ],
+      "budget_verdicts": [
+        "unmeasured"
+      ],
+      "verify_warning": true
+    }
+  },
+  {
+    "case": "hard-suspended",
+    "model": {
+      "check": 5,
+      "gates": false,
+      "verify": 1
+    },
+    "arc": {
+      "check": 5,
+      "gates": false,
+      "verify": 1
+    },
+    "agree": true,
+    "observed": {
+      "verify_exit": 1,
+      "blockers": [
+        "gates-not-green"
+      ],
+      "budget_verdicts": [
+        "over-budget"
+      ],
+      "verify_warning": false
+    }
+  },
+  {
+    "case": "legacy-suspended",
+    "model": {
+      "check": 0,
+      "gates": true,
+      "verdict": "suspended",
+      "verify": 0
+    },
+    "arc": {
+      "check": 0,
+      "gates": true,
+      "verdict": "suspended",
+      "verify": 0
+    },
+    "agree": true,
+    "observed": {
+      "verify_exit": 0,
+      "blockers": [],
+      "budget_verdicts": [
+        "suspended"
+      ],
+      "verify_warning": false
+    }
+  },
+  {
+    "case": "advisory-suspended",
+    "model": {
+      "check": 0,
+      "gates": true,
+      "verdict": "suspended",
+      "verify": 0
+    },
+    "arc": {
+      "check": 0,
+      "gates": true,
+      "verdict": "advisory-overrun",
+      "verify": 0
+    },
+    "agree": false,
+    "observed": {
+      "verify_exit": 0,
+      "blockers": [],
+      "budget_verdicts": [
+        "advisory-overrun"
+      ],
+      "verify_warning": true
+    },
+    "classification": "C31: label of an advisory overrun under an active suspension"
+  },
+  {
+    "case": "weaken-legacy-advisory",
+    "model": {
+      "check": 5,
+      "gates": false,
+      "verify": 1
+    },
+    "arc": {
+      "check": 5,
+      "gates": false,
+      "verify": 1
+    },
+    "agree": true,
+    "observed": {
+      "verify_exit": 1,
+      "blockers": [
+        "gates-not-green"
+      ],
+      "budget_verdicts": [
+        "over-budget"
+      ],
+      "verify_warning": false
+    }
+  },
+  {
+    "case": "weaken-unmarked-advisory",
+    "model": {
+      "check": 5,
+      "gates": false,
+      "verify": 1
+    },
+    "arc": {
+      "check": 5,
+      "gates": false,
+      "verify": 1
+    },
+    "agree": true,
+    "observed": {
+      "verify_exit": 1,
+      "blockers": [
+        "gates-not-green"
+      ],
+      "budget_verdicts": [
+        "over-budget"
+      ],
+      "verify_warning": false
+    }
+  },
+  {
+    "case": "weaken-hard-advisory",
+    "model": {
+      "check": 5,
+      "gates": false,
+      "verify": 1
+    },
+    "arc": {
+      "check": 5,
+      "gates": false,
+      "verify": 1
+    },
+    "agree": true,
+    "observed": {
+      "verify_exit": 1,
+      "blockers": [
+        "gates-not-green"
+      ],
+      "budget_verdicts": [
+        "over-budget"
+      ],
+      "verify_warning": false
+    }
+  },
+  {
+    "case": "tighten-advisory-hard",
+    "model": {
+      "check": 5,
+      "gates": false,
+      "verify": 1
+    },
+    "arc": {
+      "check": 5,
+      "gates": false,
+      "verify": 1
+    },
+    "agree": true,
+    "observed": {
+      "verify_exit": 1,
+      "blockers": [
+        "gates-not-green"
+      ],
+      "budget_verdicts": [
+        "over-budget"
+      ],
+      "verify_warning": false
+    }
+  },
+  {
+    "case": "unmark-advisory",
+    "model": {
+      "check": 5,
+      "gates": false,
+      "verify": 1
+    },
+    "arc": {
+      "check": 5,
+      "gates": false,
+      "verify": 1
+    },
+    "agree": true,
+    "observed": {
+      "verify_exit": 1,
+      "blockers": [
+        "gates-not-green"
+      ],
+      "budget_verdicts": [
+        "over-budget"
+      ],
+      "verify_warning": false
+    }
+  },
+  {
+    "case": "weaken-table-hard-advisory",
+    "model": {
+      "check": 5,
+      "gates": false,
+      "verify": 1
+    },
+    "arc": {
+      "check": 5,
+      "gates": false,
+      "verify": 1
+    },
+    "agree": true,
+    "observed": {
+      "verify_exit": 1,
+      "blockers": [
+        "gates-not-green"
+      ],
+      "budget_verdicts": [
+        "over-budget"
+      ],
+      "verify_warning": false
+    }
+  },
+  {
+    "case": "advisory-integrate",
+    "model": {
+      "integrate": 0
+    },
+    "arc": {
+      "integrate": 0
+    },
+    "agree": true,
+    "observed": {
+      "integrate_exit": 0,
+      "gate_budget_authorizations": {
+        "test": {
+          "budget_acceptance_basis": "advisory-overrun",
+          "budget_mode": "advisory",
+          "effective_budget_ms": 50,
+          "effective_mode": "advisory",
+          "surface": "integration"
+        }
+      },
+      "performance_items_before_landing": [],
+      "performance_items_after_landing": [
+        [
+          "active",
+          true,
+          [
+            "double-target-run"
+          ],
+          "advisory"
+        ]
+      ]
+    }
+  },
+  {
+    "case": "publication-advisory-slow",
+    "model": {
+      "publication": 1
+    },
+    "arc": {
+      "publication": 1
+    },
+    "agree": true,
+    "observed": {
+      "exit": 1
+    }
+  },
+  {
+    "case": "publication-advisory-only-slow",
+    "model": {
+      "publication": 1
+    },
+    "arc": {
+      "publication": 1
+    },
+    "agree": true,
+    "observed": {
+      "exit": 1
+    }
+  },
+  {
+    "case": "publication-legacy-slow",
+    "model": {
+      "publication": 1
+    },
+    "arc": {
+      "publication": 1
+    },
+    "agree": true,
+    "observed": {
+      "exit": 1
+    }
+  },
+  {
+    "case": "publication-hard-slow",
+    "model": {
+      "publication": 1
+    },
+    "arc": {
+      "publication": 1
+    },
+    "agree": true,
+    "observed": {
+      "exit": 1
+    }
+  },
+  {
+    "case": "publication-advisory-fast",
+    "model": {
+      "publication": 0
+    },
+    "arc": {
+      "publication": 0
+    },
+    "agree": true,
+    "observed": {
+      "exit": 0
+    }
+  }
+]

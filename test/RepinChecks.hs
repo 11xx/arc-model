@@ -154,55 +154,55 @@ budgetSuspensionChecks =
       (admitSuspension activeSuspension { Budget.origin = ImportedLedger })
   , expectEq "suspension/integration: active local suspension accepts over-budget pass"
       (BudgetSuspended (SuspensionId 1))
-      (judgeGateBudget Integration gate GatePass BudgetDeclarationValid RunOverBudget (Instant 2000) [activeSuspension])
+      (judgeGateBudget Integration Legacy gate GatePass BudgetDeclarationValid RunOverBudget (Instant 2000) [activeSuspension])
   , expectEq "suspension/integration: ended suspension refuses the same over-budget pass"
       (BudgetRefused BudgetRefusedOverBudget)
-      (judgeGateBudget Integration gate GatePass BudgetDeclarationValid RunOverBudget (Instant (1000 + maxMs)) [activeSuspension])
+      (judgeGateBudget Integration Legacy gate GatePass BudgetDeclarationValid RunOverBudget (Instant (1000 + maxMs)) [activeSuspension])
   , expectEq "suspension/resume: resume ends active suspension early"
       (BudgetRefused BudgetRefusedOverBudget)
-      (judgeGateBudget Integration gate GatePass BudgetDeclarationValid RunOverBudget (Instant 5000) (resumeSuspensions (Instant 4000) [activeSuspension]))
+      (judgeGateBudget Integration Legacy gate GatePass BudgetDeclarationValid RunOverBudget (Instant 5000) (resumeSuspensions (Instant 4000) [activeSuspension]))
   , expectEq "suspension/scope: gate-scoped suspension covers only named gates"
       (BudgetRefused BudgetRefusedOverBudget)
-      (judgeGateBudget Integration (GateName "lint") GatePass BudgetDeclarationValid RunOverBudget (Instant 2000) [scopedSuspension])
+      (judgeGateBudget Integration Legacy (GateName "lint") GatePass BudgetDeclarationValid RunOverBudget (Instant 2000) [scopedSuspension])
   , expectEq "suspension/scope: empty gate set covers every gate"
       (BudgetSuspended (SuspensionId 1))
-      (judgeGateBudget Integration (GateName "lint") GatePass BudgetDeclarationValid RunOverBudget (Instant 2000) [activeSuspension])
+      (judgeGateBudget Integration Legacy (GateName "lint") GatePass BudgetDeclarationValid RunOverBudget (Instant 2000) [activeSuspension])
   , expectEq "suspension/locality: imported suspension accepts nothing"
       (BudgetRefused BudgetRefusedOverBudget)
-      (judgeGateBudget Integration gate GatePass BudgetDeclarationValid RunOverBudget (Instant 2000) [activeSuspension { Budget.origin = ImportedLedger }])
+      (judgeGateBudget Integration Legacy gate GatePass BudgetDeclarationValid RunOverBudget (Instant 2000) [activeSuspension { Budget.origin = ImportedLedger }])
   , expectEq "suspension/strict: failing gate still fails under active suspension"
       (BudgetRefused (BudgetRefusedGateOutcome GateFail))
-      (judgeGateBudget Integration gate GateFail BudgetDeclarationValid RunOverBudget (Instant 2000) [activeSuspension])
+      (judgeGateBudget Integration Legacy gate GateFail BudgetDeclarationValid RunOverBudget (Instant 2000) [activeSuspension])
   , expectEq "suspension/strict: not-admitted gate still refuses under active suspension"
       (BudgetRefused (BudgetRefusedGateOutcome GateNotAdmitted))
-      (judgeGateBudget Integration gate GateNotAdmitted BudgetDeclarationValid RunOverBudget (Instant 2000) [activeSuspension])
+      (judgeGateBudget Integration Legacy gate GateNotAdmitted BudgetDeclarationValid RunOverBudget (Instant 2000) [activeSuspension])
   , expectEq "suspension/strict: unmeasured pass stays refused under active suspension"
       (BudgetRefused BudgetRefusedUnmeasured)
-      (judgeGateBudget Integration gate GatePass BudgetDeclarationValid RunUnmeasured (Instant 2000) [activeSuspension])
+      (judgeGateBudget Integration Legacy gate GatePass BudgetDeclarationValid RunUnmeasured (Instant 2000) [activeSuspension])
   , expectEq "suspension/strict: missing gate budget still blocks under active suspension"
       (BudgetRefused (BudgetRefusedDeclaration (BudgetMissingRequiredGate gate)))
-      (judgeGateBudget Integration gate GatePass (BudgetMissingRequiredGate gate) RunOverBudget (Instant 2000) [activeSuspension])
+      (judgeGateBudget Integration Legacy gate GatePass (BudgetMissingRequiredGate gate) RunOverBudget (Instant 2000) [activeSuspension])
   , expectEq "suspension/strict: excessive total still blocks under active suspension"
       (BudgetRefused (BudgetRefusedDeclaration BudgetExcessiveTotal))
-      (judgeGateBudget Integration gate GatePass BudgetExcessiveTotal RunOverBudget (Instant 2000) [activeSuspension])
+      (judgeGateBudget Integration Legacy gate GatePass BudgetExcessiveTotal RunOverBudget (Instant 2000) [activeSuspension])
   , expectEq "suspension/strict: over operator ceiling still blocks under active suspension"
       (BudgetRefused (BudgetRefusedDeclaration BudgetOverOperatorCeiling))
-      (judgeGateBudget Integration gate GatePass BudgetOverOperatorCeiling RunOverBudget (Instant 2000) [activeSuspension])
+      (judgeGateBudget Integration Legacy gate GatePass BudgetOverOperatorCeiling RunOverBudget (Instant 2000) [activeSuspension])
   , expectEq "suspension/publication: publication judges strictly despite active suspension"
       (BudgetRefused BudgetRefusedOverBudget)
-      (judgeGateBudget Publication gate GatePass BudgetDeclarationValid RunOverBudget (Instant 2000) [activeSuspension])
+      (judgeGateBudget Publication Legacy gate GatePass BudgetDeclarationValid RunOverBudget (Instant 2000) [activeSuspension])
   , expectTrue "suspension/seed: run recorded under suspension never becomes a work reference"
       "a suspended pass must not seed a busy-host reference"
-      (not (eligibleAsWorkReference GatePass RunWithinBudget True)
-        && eligibleAsWorkReference GatePass RunWithinBudget False)
+      (not (eligibleAsWorkReference GatePass RunWithinBudget RecordedUnderSuspension)
+        && eligibleAsWorkReference GatePass RunWithinBudget RecordedPlain)
   , expectTrue "suspension/seed: run recorded under suspension never becomes raise evidence"
       "a suspended pass must not justify a budget raise"
-      (not (eligibleAsRaiseEvidence GatePass RunOverBudget True)
-        && eligibleAsRaiseEvidence GatePass RunOverBudget False)
+      (not (eligibleAsRaiseEvidence GatePass RunOverBudget RecordedUnderSuspension)
+        && eligibleAsRaiseEvidence GatePass RunOverBudget RecordedPlain)
   , expectTrue "suspension/seed: run recorded under suspension never becomes a base-pass seed"
       "a suspended pass must not establish a cross-change baseline"
-      (not (eligibleAsBasePassSeed GatePass RunWithinBudget True)
-        && eligibleAsBasePassSeed GatePass RunWithinBudget False)
+      (not (eligibleAsBasePassSeed GatePass RunWithinBudget RecordedUnderSuspension)
+        && eligibleAsBasePassSeed GatePass RunWithinBudget RecordedPlain)
   , expectEq "budget-table/E1: empty [budget] table enforces"
       True
       (budgetTableEnforces (BudgetTable False False False False False))
@@ -391,7 +391,7 @@ repinProperties =
   , ("suspension: never accepts publication, failures, unmeasured runs, or declaration errors",
       forAll ((,,,) <$> elements [Integration, Publication] <*> elements [GatePass, GateFail, GateNotAdmitted] <*> elements [BudgetDeclarationValid, BudgetMissingRequiredGate gate, BudgetExcessiveTotal, BudgetOverOperatorCeiling] <*> elements [RunOverBudget, RunUnmeasured]) $ \(op, result, health, timing) ->
         let suspension = BudgetSuspension (SuspensionId 1) LocalLedger (ActorId "lead") "busy" (Instant 0) (Instant 60000) Set.empty Nothing
-            judgment   = judgeGateBudget op gate result health timing (Instant 1000) [suspension]
+            judgment   = judgeGateBudget op Legacy gate result health timing (Instant 1000) [suspension]
             maySuspend = op == Integration && result == GatePass && health == BudgetDeclarationValid && timing == RunOverBudget
         in case judgment of
              BudgetSuspended _ -> maySuspend
