@@ -329,19 +329,26 @@ chain, where a verdict supersedes the tips it observed or corroborates one
 without replacing it. Two tips that nothing supersedes leave the chain
 contested. No verdict is authoritative. C8 decides whether debt may
 supply the missing approval. A superseding verdict consumes exactly its
-observed tips, including several at once. Corroboration supports the
-observed judgment without joining the tips. With no standing verdict
-the relation is ignored. Neither chronology nor a later corroboration
-resolves a fork. An approval authorizes only when it
-governs, binds to the latest patchset, and the head has not moved (C2). A
-provisional approval gates exactly like any other. An approval bound to an
+observed tips, including several at once. A first judgment supersedes
+the empty set, so independent first verdicts compete exactly as a fork
+does until one verdict supersedes all of them. Corroboration supports the
+observed judgment without joining the tips, and needs a standing eligible
+verdict: arc refuses to record a corroboration with none, so no history
+holds one. Neither chronology nor a later corroboration resolves a fork.
+An approval authorizes only when it governs, binds to the latest
+patchset, and the head has not moved (C2). A provisional approval gates
+exactly like any other. An approval bound to an
 earlier patchset is stale unless C48 establishes identical replay.
 
-**Status.** Unsettled for two independent first verdicts without recorded
-relations. The guide describes two replacements of one predecessor. It
-does not specify how to interpret two roots. The model keeps both as tips.
-An alternative imposes a sequence on relationless judgments. The input
-represents a first verdict as a judgment replacing the empty set.
+**Status.** Settled for independent first verdicts. Each records a
+`supersedes` relation with an empty observation, and they stay competing
+tips until a verdict supersedes all of them. A record carrying no relation
+is normalized before it reaches the model: a historical closure, or an open
+change's same-origin record at schema version 3 or below, keeps a sequential
+reading; a distinct-origin or later relationless record is a competing tip.
+The model consumes the normalized relations and does not perform that
+normalization. Recording admission, including the refusal of a
+corroboration with no standing eligible verdict, is external.
 
 Unsettled on a new patchset at an unchanged head. Snapshot help explicitly
 describes a new subject at unchanged content. The general approval
@@ -361,14 +368,19 @@ An explicit historical verdict remains historical. The obligations recorded
 on a closed change are distinct from its current rewrite projection.
 
 **Source.** The guide, "Review coverage and debt" (the
-verdict chain, contested verdicts, provisional verdicts, "the patchset's
+verdict chain, contested verdicts, provisional verdicts, `arc guide
+debt-obligations` ("Independent first verdicts or forks replacing one tip
+stay competing tips until a verdict supersedes all of them"; the
+sequential fallback for historical closures and open same-origin
+pre-relation records), "the patchset's
 approval anchor, which follows signature-only and role-addition rewrites"), "Rules that
 change what you do" (staleness), and "History rewrites"; `arc snapshot
 --help` ("A head whose rewrite invalidated approval requires a fresh patchset,
 even when the latest patchset's mapped head already matches the branch.
 Re-approval requires a verdict on that fresh patchset"); `arc review
---help`, `--relation`, `--provisional`; `README.md`, "One change, end to
-end".
+--help`, `--relation` (`supersedes` records "an empty observation list on
+a first judgment"; `corroborates` "is refused when no eligible verdict
+stands yet"), `--provisional`; `README.md`, "One change, end to end".
 
 **Realized by.** `activeVerdicts`, `verdictContested`, `governingVerdict`,
 `authorizationFor`, `evaluateDeclared`.
@@ -452,9 +464,10 @@ waiver binds to the exact patchset head declared).
 
 ### C8. Standing refusal and ordinary review debt
 
-**Rule.** Choose the eligible graph under C24 first. Any standing change
-request on the current patchset bars ordinary debt, including in a fork
-and whether the declaration predates the refusal, is planned or is recorded
+**Rule.** Choose the eligible graph under C24 first. Any standing eligible
+change request on the current patchset bars ordinary debt and external
+approvals, including in a fork or among independent first verdicts, and
+whether the declaration predates the refusal, is planned or is recorded
 during execution. A contest has no governing verdict for C46. Debt remains
 available for a fork of approvals. It supplies the basis itself and confers
 no verdict credit. Without it the fork is contested. Superseded requests
@@ -466,17 +479,25 @@ superseded journal answers, correction evidence and contribution role
 withdrawals have no integration authority. They cannot withdraw a verdict,
 release a finding or discharge a debt.
 
-**Status.** Settled for change requests and approval-only forks. The pin
+**Status.** Settled for change requests, beside debt or an external
+approval, and for debt on approval-only forks. The pin
 expressly protects change requests but does not settle whether a current
 comment-only verdict bars debt or merely leaves approval missing. The model
-retains the refusal reading, including in a fork. For an external approval
-beside a contested graph the model requires separate debt or resolution of
-the fork. The alternative allows external approval alone wherever C9 would
-otherwise permit it. No general withdrawal of a review verdict is specified.
+retains the refusal reading, including in a fork. Unsettled for an external
+approval beside a contest of approvals alone. The guide names a standing
+request as what blocks external approvals and names debt as available to
+an approval-only contest; it does not say whether an external approval may
+answer such a contest. (i) The contest has no governing approval, so
+separate debt or resolution of the fork is required. (ii) The external
+approval authorizes alone wherever C9 would otherwise permit it. The model
+reads (i). No general withdrawal of a review verdict is specified.
 
-**Source.** Guide debt-obligations, debt-review, replicas, repair, settlement,
-rules-runs and debt-recovery. Help for integrate --debt, review --relation,
-debt, guard-decision, roles and journal retract.
+**Source.** Guide debt-obligations ("Any standing eligible change request on
+the current patchset blocks ordinary debt (even if declared) and external
+approvals; competing approvals alone leave ordinary debt available"),
+debt-review, replicas, repair, settlement, rules-runs and debt-recovery.
+Help for integrate --debt, review --relation, debt, guard-decision, roles
+and journal retract.
 
 **Realized by.** `activeVerdicts`, `eligibleState`, `contestedRefusal`,
 `authorizationFor`, `reviewObligation`, `planDeclaring` and `executeDeclaring`.
@@ -493,7 +514,8 @@ a local approval, and its refusals still refuse, but it never supplies the
 approval itself. Outside the gate it authorizes alone; in a uniform
 repository it authorizes alone unless independent review is owed (C4).
 Where it authorizes, no local changes-requested or comment-only verdict may
-refuse the current patchset. It never supersedes a local refusal, never
+refuse the current patchset, and no standing eligible change request may
+stand among competing tips (C8). It never supersedes a local refusal, never
 satisfies independent review, and is never an independent read for
 coverage (C22), because arc cannot verify who decided. An external approval
 that authorizes is the authorization, and a debt beside it is not (C6). An
