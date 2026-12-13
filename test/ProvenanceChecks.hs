@@ -40,12 +40,12 @@ provenanceChecks = do
     ] <>
     [ expectTrue "provenance: comparison revision pins the captured source"
         "comparison revision must name the captured master source"
-        (comparisonRevision == "ccbfb797a8fb5d6efb335c665168307d629d21aa")
+        (comparisonRevision == "f8aa514db2a8b843178954ab636cb373c9d613bc")
     , expectTrue "provenance: pin matches clean executable capture"
         "build identity or executable digest differs from the comparison"
         (lines build == ["# arc build: " <> comparisonRevision <> " (clean)"]
           && lines version == ["arc 2026.9.29", "build: " <> comparisonRevision <> " (clean)"]
-          && lines pinnedDigest == ["eaa7084c4b963106208947ec74c8f3bdc4bd163cbcd391b549628594feccd840"]
+          && lines pinnedDigest == ["a77f6df80cad17c5c2188aea8649b8d0424add2f87bf9d2209bebf24c81964df"]
           && ("Its SHA-256 is `" <> take 64 pinnedDigest <> "`") `isInfixOf` comparison)
     , expectTrue "provenance: preceding comparisons"
         "each prior source, executable and capture must remain identifiable"
@@ -59,12 +59,15 @@ provenanceChecks = do
           , "3d77fc1779f1a99ed548b36d5ce8e0c277de6ae2"
           , "8c97e4124c68c17ee1f669aee98601ba4796b6529229707260308a576ecccb03"
           , "evidence/repin/3d77fc17/CAPTURE.md"
+          , "ccbfb797a8fb5d6efb335c665168307d629d21aa"
+          , "eaa7084c4b963106208947ec74c8f3bdc4bd163cbcd391b549628594feccd840"
+          , "evidence/repin/ccbfb797/CAPTURE.md"
           ])
     , expectTrue "provenance: comparison source and binary identities"
         "comparison source pin must distinguish the captured binary's build"
         (all (`isInfixOf` comparison)
           [ comparisonRevision
-          , "executable has build revision `ccbfb797a8fb5d6efb335c665168307d629d21aa`"
+          , "executable has build revision `f8aa514db2a8b843178954ab636cb373c9d613bc`"
           , "source revision"
           , "build revision"
           ])

@@ -1,0 +1,733 @@
+--- ccbfb797/help.txt
++++ f8aa514d/help.txt
+@@ -13 +13 @@
+-  roles           Record explicit planning and orchestration assertions on an open change
++  roles           Record explicit planning and orchestration assertions on an open change, or append a ledger-only role correction on an integrated change
+@@ -38 +38 @@
+-  events          Replay raw ledger events as NDJSON, optionally following new events
++  events          Replay raw ledger events as NDJSON, optionally following new events, or resolve one exact event by ID (`--id`) without reducing change state
+@@ -61 +61 @@
+-  rebase          Replay a change's branch onto its target, then snapshot the new head
++  rebase          Replay a change's branch onto its target or an explicit open parent, then snapshot the new head
+@@ -90,0 +91 @@
++  ledger          Inspect ledger presence without creating or mutating ledger files
+@@ -237 +238 @@
+-          Assert a planner: harness:model[#effort] or Name <email>; repeatable. Without a value, the invoking identity: a declared Name <email> actor's own form, else the resolved harness:model under a declared or session-derived actor. Empty segments, unresolved coordinates, placeholders and session ids refuse. Put the change first when omitting the value; values naming a repository change refuse. Use --planned-by=<value> for an explicit coordinate
++          Assert a planner (credits a plan another participant implements): harness:model[#effort] or Name <email>; repeatable. Without a value, the invoking identity: a declared Name <email> actor's own form, else the resolved harness:model under a declared or session-derived actor. Empty segments, unresolved coordinates, placeholders and session ids refuse. Put the change first when omitting the value; values naming a repository change refuse. Use --planned-by=<value> for an explicit coordinate
+@@ -245 +246 @@
+-          Assert an orchestrator in the same form; repeatable. Without a value, the invoking identity, as for --planned-by. Put the change first when omitting the value; values naming a repository change refuse. Use --orchestrated-by=<value> for an explicit coordinate
++          Assert an orchestrator (credits coordinating another participant whose work lands; advises when no dispatch or other participant's patchset exists yet); repeatable. Without a value, the invoking identity, as for --planned-by. Put the change first when omitting the value; values naming a repository change refuse. Use --orchestrated-by=<value> for an explicit coordinate
+@@ -338 +339 @@
+-Record explicit planning and orchestration assertions on an open change.
++Record explicit planning and orchestration assertions on an open change, or append a ledger-only role correction on an integrated change.
+@@ -340 +341 @@
+-Values follow arc-contribution-trailers/2; ancestry grants no credit.
++Values follow arc-contribution-trailers/2; ancestry grants no credit. `Planned-by` and `Orchestrated-by` credit work done for another participant (solo commits carry only `Implemented-by`), and assertions recorded after an earlier patchset scope only to subsequent commits. After integration, pass `--after-integration` (with optional `--commit` or `--range`) to append a ledger-only correction or withdrawal without rewriting commits or altering closure authorization, approvals, or debt. Pass `--show` (optionally `--json`) to inspect original assertions, effective corrected roles, commit exceptions, conflicts, and history.
+@@ -346 +347 @@
+-          Open change whose contribution assertions to record
++          Change whose contribution assertions or corrections to record or inspect
+@@ -370,0 +372,3 @@
++      --after-integration
++          Record an append-only, ledger-only role correction or correction withdrawal on an integrated change without modifying Git commits, original pre-integration assertions, closure authorization, approvals, or review debt
++
+@@ -375,0 +380,3 @@
++      --commit <COMMIT>
++          Exact shipped commit to scope a post-integration correction to (repeatable; requires --after-integration; conflicts with --range)
++
+@@ -383,0 +391,3 @@
++      --range <RANGE>
++          Shipped commit range BASE..HEAD to scope a post-integration correction to (requires --after-integration; conflicts with --commit)
++
+@@ -388,0 +399,3 @@
++      --withdraw-correction <WITHDRAW_CORRECTION>
++          Withdraw an active post-integration role correction by its exact event ID while retaining full append-only history (requires --after-integration)
++
+@@ -391,0 +405,3 @@
++      --reason <REASON>
++          Why the post-integration role correction or withdrawal was recorded (requires --after-integration)
++
+@@ -396,0 +413,6 @@
++      --show
++          Show original pre-integration assertions, effective corrected roles, commit-scoped exceptions, conflicts, and correction history
++
++      --json
++          Emit arc-roles/1 JSON (requires --show)
++
+@@ -403 +425 @@
+-Planning and orchestration come from assertions, implementation from recorded patchset contributors (or the snapshot subject when none are listed), and review credit from qualifying pre-integration Approved verdicts covering the current or shipped patchset. A subject that is a fresh harness:model[#effort] or Name <email> supplies itself. Retained replay or bound-run author coordinates take precedence over session names. The recorder's harness and model apply only to the recorder's own work on a snapshot that declared its attribution; a recorder inferred from its harness session or Git configuration is not credited. No line carries a placeholder or a session id: what cannot be attributed is omitted and named in a note with its reason and remedy. Post-integration audits, non-approvals, findings-only reads, rejected self-approvals, and debt waivers never project Reviewed-by.
++Planning and orchestration come from assertions (and any active post-integration ledger-only corrections), implementation from recorded patchset contributors (or the snapshot subject when none are listed), and review credit from qualifying pre-integration Approved verdicts covering the current or shipped patchset. A subject that is a fresh harness:model[#effort] or Name <email> supplies itself. Retained replay or bound-run author coordinates take precedence over session names. The recorder's harness and model apply only to the recorder's own work on a snapshot that declared its attribution; a recorder inferred from its harness session or Git configuration is not credited. No line carries a placeholder or a session id: what cannot be attributed is omitted and named in a note with its reason and remedy. Post-integration audits, non-approvals, findings-only reads, rejected self-approvals, and debt waivers never project Reviewed-by.
+@@ -415,2 +437,2 @@
+-      --json
+-          Emit arc-trailers/1 JSON with trailers and attribution notes
++      --commit <COMMIT>
++          Scope the projection to one exact commit belonging to the change
+@@ -422,0 +445,3 @@
++      --json
++          Emit arc-trailers/1 JSON with trailers and attribution notes
++
+@@ -609 +634 @@
+-          One row per integrated change: the reads it received (model, effort, verdict or audit, time, route version) and where its debt stands. Reads are derived from recorded verdict and audit events; nothing is written and no tier, price or score is ever stored. A replayed landing's verdicts cover only the original edit and never count, regardless of later debt declarations; audits read the landed range. Narrow with --target, --tag, --actor or --harness
++          One row per integrated change: the reads it received (model, effort, observed model when contested, verdict or audit, time, route version) and where its debt stands. Reads are derived from recorded verdict and audit events; nothing is written and no tier, price or score is ever stored. A read whose recorded model disagrees with the coordinate its session store observed carries both coordinates and `model-contested`. A replayed landing's verdicts cover only the original edit and never count, regardless of later debt declarations; audits read the landed range. Narrow with --target, --tag, --actor or --harness
+@@ -612 +637 @@
+-          With --assurance: ask agent-routing now whether a stronger eligible reviewer than every read a change holds can be seated, and list each change that is not known fresh, stale work first. A read counts only when routing assesses it eligible; a change with no eligible read is owed, and one routing cannot place is unknown with a reason, never fresh. Each row shows the frontier gap, the share of its added lines still live at HEAD (git blame, cached once per change and reused until a commit touches a path it read), exposure to the policy's dangerous paths, and the age of its newest read; stale rows order by those, in that order. A change with no live lines is listed as no-live-lines, never stale. Staleness gates nothing
++          With --assurance: ask agent-routing now whether a stronger eligible reviewer than every read a change holds can be seated, and list each change that is not known fresh, stale work first. A read counts only when routing assesses it eligible; a change with no eligible read is owed, and one routing cannot place — including a read whose recorded and observed models disagree (`model-contested`) — is unknown with a reason, never fresh. Each row shows the frontier gap, the share of its added lines still live at HEAD (git blame, cached once per change and reused until a commit touches a path it read), exposure to the policy's dangerous paths, and the age of its newest read; stale rows order by those, in that order. A change with no live lines is listed as no-live-lines, never stale. Staleness gates nothing
+@@ -758 +783 @@
+-Events are in ledger order. A review batch records several, so it renders as several lines. This is the ledger, not Git history: for commits, use `git log`. Model sources, observation coordinates, and declaration disagreements accompany each fact Recorded producer models that are missing, placeholders or session ids print as model not recorded, qualified by the harness when established.
++Events are in ledger order. A review batch records several, so it renders as several lines. This is the ledger, not Git history: for commits, use `git log`. Model sources, observation coordinates, declaration disagreements, and unavailability causes accompany each fact. Recorded producer models that are missing, placeholders or session ids print as model not recorded, qualified by the harness when established.
+@@ -815 +840 @@
+-Lists declarations (arc guide gates), with runs, exact-tree reuses and selector skips counted separately. Timings prefer run_ms; older duration_ms samples are identified and excluded from budget shares. Lists budgets, totals, budget suspensions in force, recent landing costs with the preparation they paid, arc's own command time and landing time, the latest over-budget run, receipt cost kinds, deduplicated grouped overrun observations with verified landing links and join gaps, and derived active/recovered performance items (arc guide gate-costs). Reads record no events and do not require a parseable append policy. JSON: arc-gates/1.
++Lists declarations (arc guide gates), with runs, exact-tree reuses and selector skips counted separately. Timings prefer run_ms; older duration_ms samples are identified and excluded from budget shares. Lists budgets, totals, budget suspensions in force, recent landing costs and deduplicated landing-stage distributions (lock_wait, verification, ref_update, hooks, push; cold vs warm), per-gate wall/CPU coverage and comparable condition groups (arc guide change-gates), the latest over-budget run, receipt cost kinds, deduplicated grouped overrun observations with verified landing links and join gaps, and derived active/recovered performance items (arc guide gate-costs). Reads record no events and do not require a parseable append policy. JSON: arc-gates/1.
+@@ -820,10 +845,11 @@
+-  pair     Preview or explicitly run a private diagnostic on a patchset's base and head
+-  compare  Compare two local verification receipts offline
+-  raise    Record a patchset-bound budget increase; see arc guide gates
+-  suspend  Suspend budget judgement on this ledger for a bounded time
+-  resume   End every budget suspension in force on this ledger
+-  paths    List every tracked path with its affected gates and paths nobody names
+-  init     Write budgets with headroom from serial rounds; see `arc guide gates`
+-  over     Show the newest over-budget run, cost kinds, checks and the order of work
+-  measure  Measure declared gates; accept a concurrent batch after five successful rounds
+-  help     Print this message or the help of the given subcommand(s)
++  admission  Inspect active holders, queued waiters, and recent receipts for exclusive gate admission
++  pair       Preview or explicitly run a private diagnostic on a patchset's base and head
++  compare    Compare two local verification receipts offline
++  raise      Record a patchset-bound budget increase; see arc guide gates
++  suspend    Suspend budget judgement on this ledger for a bounded time
++  resume     End every budget suspension in force on this ledger
++  paths      List every tracked path with its affected gates and paths nobody names
++  init       Write budgets with headroom from serial rounds; see `arc guide gates`
++  over       Show the newest over-budget run, cost kinds, checks and the order of work
++  measure    Measure declared gates; accept a concurrent batch after five successful rounds
++  help       Print this message or the help of the given subcommand(s)
+@@ -870,0 +897,6 @@
++      --since <SINCE>
++          Include only observations and landings at or after this duration (e.g. 7d, 24h, 30m) or UTC timestamp (YYYY-MM-DD, journal stamp, or RFC 3339)
++
++      --gate <NAME>
++          Report only the named declared gate
++
+@@ -931 +963 @@
+-          Include only records at or after this UTC instant (`YYYY-MM-DD`, journal stamp `YYYYMMDDTHHMMSSZ`, or RFC 3339). Supported on default, `--by-model`, and `--reviews` views; echoed as `window` in JSON. On `--reviews`, filters verdicts, findings, and dispositions by event timestamp and change-level rounds and post-first-CR growth by the change's earliest eligible `changes-requested` timestamp
++          Include only records at or after this UTC instant (`YYYY-MM-DD`, journal stamp `YYYYMMDDTHHMMSSZ`, or RFC 3339). Supported on default, `--by-model`, `--reviews`, and `--round-trip` views; echoed as `window` in JSON. On `--reviews`, filters verdicts, findings, and dispositions by event timestamp and change-level rounds and post-first-CR growth by the change's earliest eligible `changes-requested` timestamp
+@@ -939 +971 @@
+-          Include only records at or before this UTC instant (`YYYY-MM-DD` inclusive end of day, journal stamp `YYYYMMDDTHHMMSSZ`, or RFC 3339). Supported on default, `--by-model`, and `--reviews` views; echoed as `window` in JSON
++          Include only records at or before this UTC instant (`YYYY-MM-DD` inclusive end of day, journal stamp `YYYYMMDDTHHMMSSZ`, or RFC 3339). Supported on default, `--by-model`, `--reviews`, and `--round-trip` views; echoed as `window` in JSON
+@@ -957 +989 @@
+-          Each integrated change's final landing, split into phases, with the median, the worst, and the five slowest. With `--json`, `arc-stats-round-trip/1`. A change nothing integrated has no row.
++          Each integrated change's final landing, split into phases, with lower median, nearest-rank p90, worst, the five slowest, deduplicated landing-stage distributions (counting shared multi-member landings once), wall/CPU coverage, excluded/unknown counts, and cold vs warm preparation separately. With `--json`, `arc-stats-round-trip/1`. A change nothing integrated has no row.
+@@ -1134 +1166 @@
+-          Assert a planner on the change when writing a brief (repeatable). Value: harness:model[#effort] or Name <email>. Without a value, the invoking identity, as for `arc roles --planned-by`. Empty segments, unresolved coordinates, placeholders and session ids refuse. Put the change first when omitting the value; values naming a repository change refuse. Use --planned-by=<value> for an explicit coordinate
++          Assert a planner on the change when writing a brief (credits a plan another participant implements; repeatable). Value: harness:model[#effort] or Name <email>. Without a value, the invoking identity, as for `arc roles --planned-by`. Empty segments, unresolved coordinates, placeholders and session ids refuse. Put the change first when omitting the value; values naming a repository change refuse. Use --planned-by=<value> for an explicit coordinate
+@@ -2081 +2113 @@
+-Replay raw ledger events as NDJSON, optionally following new events
++Replay raw ledger events as NDJSON, optionally following new events, or resolve one exact event by ID (`--id`) without reducing change state
+@@ -2083 +2115 @@
+-Records no events and writes nothing to the ledger, so a read-only ledger replays; ledger reads do not require a parseable append policy. Local IDs are totally ordered by issuance across processes. ID cursors wait below unresolved provisional reservations. Imported events keep their origin IDs; follow emits unseen imports in each read. Follow waits on the workspace feed, with a fallback read every 30 seconds for writes without notices. If the feed cannot be followed, it polls with a backoff from 100 milliseconds to one second.
++Records no events and writes nothing to the ledger, so a read-only ledger replays; ledger reads do not require a parseable append policy. With `--id <EVENT_ID>`, resolves the exact event directly from raw repository and change event files (plus import batches) without replaying or reducing any change, emitting one `arc-event/1` JSON object (`scope`, `change_id`, `event_id`, `event`) or failing explicitly as `missing`, `ambiguous`, or `unreadable`. Local IDs are totally ordered by issuance across processes. ID cursors wait below unresolved provisional reservations. Imported events keep their origin IDs; follow emits unseen imports in each read. Follow waits on the workspace feed, with a fallback read every 30 seconds for writes without notices. If the feed cannot be followed, it polls with a backoff from 100 milliseconds to one second.
+@@ -2094,3 +2125,0 @@
+-      --change <change_flag>
+-          Limit events to one exact change ID or unique prefix
+-
+@@ -2101,0 +2131,6 @@
++      --id <EVENT_ID>
++          Resolve one exact event ID across repository and change ledgers without replaying change state; emits one arc-event/1 JSON record or fails explicitly as missing, ambiguous, or unreadable
++
++      --change <change_flag>
++          Limit events to one exact change ID or unique prefix
++
+@@ -2107,6 +2141,0 @@
+-      --tag <TAG>
+-          Limit events to the changes carrying all supplied tags (repeatable)
+-
+-      --repository
+-          Read the repository's own events instead of a change's
+-
+@@ -2117,0 +2147,3 @@
++      --tag <TAG>
++          Limit events to the changes carrying all supplied tags (repeatable)
++
+@@ -2121,2 +2153,2 @@
+-      --type <EVENT_TYPE>
+-          Limit events to one raw kebab-case event_type value
++      --repository
++          Read the repository's own events instead of a change's
+@@ -2129,5 +2161,2 @@
+-      --since <SINCE>
+-          Start replay with IDs strictly greater than this cursor. Local IDs are totally ordered by issuance across processes; imports keep origin IDs. Follow emits all subsequently discovered events, including imports below the cursor. To recover older imports already present at restart, replay without --since and deduplicate by event ID. Replay withholds IDs at or above unresolved provisional reservations; a cursor crossing one refuses and names the boundary
+-
+-      --exec <EXEC_COMMAND>
+-          Run an operator command `sh -c <cmd>` for every emitted event, with its NDJSON line on stdin and ARC_EVENT_ID, ARC_EVENT_TYPE, and ARC_CHANGE_ID set. A handler may exit without reading its line. A failing handler is a warning and never stops the stream. Project write confinement does not apply to this operator handler
++      --type <EVENT_TYPE>
++          Limit events to one raw kebab-case event_type value
+@@ -2139,0 +2169,6 @@
++      --since <SINCE>
++          Start replay with IDs strictly greater than this cursor. Local IDs are totally ordered by issuance across processes; imports keep origin IDs. Follow emits all subsequently discovered events, including imports below the cursor. To recover older imports already present at restart, replay without --since and deduplicate by event ID. Replay withholds IDs at or above unresolved provisional reservations; a cursor crossing one refuses and names the boundary
++
++      --exec <EXEC_COMMAND>
++          Run an operator command `sh -c <cmd>` for every emitted event, with its NDJSON line on stdin and ARC_EVENT_ID, ARC_EVENT_TYPE, and ARC_CHANGE_ID set. A handler may exit without reading its line. A failing handler is a warning and never stops the stream. Project write confinement does not apply to this operator handler
++
+@@ -2237 +2272,3 @@
+-History checksums hash compact JSON with recursively sorted object keys and a newline after each event, independent of stored field order. Exporter/project metadata is distinct from the preserved event origins. Includes a role-labelled Git object list derived from the exported events, including a delta's suffix and repository events. The summary counts objects by role; transports must deliver them before import. The commits a recorded rewrite replaced and retained for this change or in repository scope are listed with the role `retention-commit`. A commit a forge fact records as the provider's own is listed with the role `observed-commit` only where this repository holds it; an exporter that never fetched it does not oblige the receiver to. The commits and trees the repository events' received candidate evidence names are listed as `received-commit` and `received-tree` on the same terms. --custody-dir writes an optional arc-custody-bundle/1 sidecar: the retained content the exported forge observations and the repository events' received candidate evidence reference, which ledger custody holds, copied once per digest beside a manifest.json. Content absent or damaged here gets an explicit unavailable entry and the manifest and summary say incomplete; no archive claims complete custody it does not hold. The bundle binds the manifest's digest. The sidecar is finished beside its directory. --output, --objects-json and --custody-dir must name separate locations, none inside another, and the two files must not be directories; an overlap is refused before anything is written. The sidecar is published first, then the object list and the bundle; a failure removes what was published and restores what it replaced, so a previous file keeps its bytes, an empty directory stays empty and no bundle names a missing sidecar. Nonportable cost facts or bindings refuse transport; recording locators and unclassified cost reasons are never emitted. Recorded events are preserved. Records no events, initializes no replica and writes nothing to the ledger, so a read-only ledger exports; ledger reads do not require a parseable append policy.
++By default (`--scope change-closure`), exports the verified transitive dependency closure of the selected change: its own events, required related changes (supersession, forge sources and predecessors, candidate briefs), and only repository events referenced by that closure (transitive rewrites and withdrawals, candidate ancestry and reused evaluations/reads, baselines, landings, dispatches, retained cost facts, and disclosures). Unrelated repository events, unrelated rewrites, and `blocked_by` scheduling prerequisites stay out of ordinary delivery; cyclic, incomplete, or contradictory dependencies refuse before anything is written. Pass `--scope full-repository` for explicit full-repository event transport beside the change; `arc replica export` remains the distinct command for replica pairing and authority exchange.
++
++History checksums hash compact JSON with recursively sorted object keys and a newline after each event, independent of stored field order. Exporter/project metadata is distinct from the preserved event origins. Includes a role-labelled Git object list derived from the exported events, including a delta's suffix and repository events. The summary counts objects by role; transports must deliver them before import. The commits a recorded rewrite replaced and retained for this change or in repository scope are listed with the role `retention-commit`. A commit a forge fact records as the provider's own is listed with the role `observed-commit` only where this repository holds it; an exporter that never fetched it does not oblige the receiver to. The commits and trees the repository events' received candidate evidence names are listed as `received-commit` and `received-tree` on the same terms. --custody-dir writes an optional arc-custody-bundle/1 sidecar: the retained content the exported forge observations and the repository events' received candidate evidence reference, which ledger custody holds, copied once per digest beside a manifest.json. Content absent or damaged here gets an explicit unavailable entry and the manifest and summary say incomplete; no archive claims complete custody it does not hold. The bundle binds the manifest's digest. The sidecar is finished beside its directory. --output, --objects-json, --git-bundle and --custody-dir must name separate locations, none inside another, and file destinations must not be directories; an overlap is refused before anything is written. The sidecar is published first, then the object list, Git bundle and event bundle; a failure removes what was published and restores what it replaced, so a previous file keeps its bytes, an empty directory stays empty and no bundle names a missing sidecar. Nonportable cost facts or bindings refuse transport; recording locators and unclassified cost reasons are never emitted. Recorded events are preserved. Records no events, initializes no replica and writes nothing to the ledger or Git refs, so a read-only ledger exports; ledger reads do not require a parseable append policy.
+@@ -2258 +2295 @@
+-          Export only the events after this history checksum, which the receiving store must already hold. Repository events travel in every bundle, even when the change suffix is empty. An import that changes this exact prefix requires a full export. Exports stop below the oldest unresolved provisional reservation
++          Export only the events after this history checksum, which the receiving store must already hold. Repository events in the closure travel in every bundle, even when the change suffix is empty. An import that changes this exact prefix requires a full export. Exports stop below the oldest unresolved provisional reservation
+@@ -2260,2 +2297,5 @@
+-      --objects-json <FILE>
+-          Write an `arc-bundle-objects/1` JSON envelope with `schema` and `objects` fields for a transport
++      --scope <SCOPE>
++          Delivery scope: `change-closure` (default verified dependency closure) or `full-repository` (explicit full repository event replication)
++          
++          [default: change-closure]
++          [possible values: change-closure, full-repository]
+@@ -2268,2 +2308,2 @@
+-      --custody-dir <DIR>
+-          Write the custody sidecar into this new or empty directory
++      --objects-json <FILE>
++          Write an `arc-bundle-objects/1` JSON envelope with `schema` and `objects` fields for a transport
+@@ -2276,2 +2316,2 @@
+-      --json
+-          Print an arc-export/1 summary with structured custody counts. Requires --output <FILE>; the summary goes to stdout
++      --git-bundle <FILE>
++          Write a self-contained standard Git bundle carrying the closure's branch, `refs/arc/{tree,keep,retained,provisional}/<change>/*`, and every remaining listed Git object without modifying refs or ledger
+@@ -2281,0 +2322,3 @@
++      --custody-dir <DIR>
++          Write the custody sidecar into this new or empty directory
++
+@@ -2286,0 +2330,3 @@
++      --json
++          Print an arc-export/1 summary with scope, inventory, git-bundle metadata, and structured custody counts. Requires --output <FILE>; the summary goes to stdout
++
+@@ -2306 +2352 @@
+-Imported events retain their origin IDs, including IDs below a previously observed cursor; subsequent local IDs follow the held floor. Received-byte digest, object availability, and publishing authorization are checked before publication; either refusal writes nothing. Unless --provenance-only is selected, every listed Git object must exist locally before any events or refs are written. Availability checks never fetch from a promisor remote. Bundles without an objects field retain advisory commit checks. Received source/tested/report heads that are held must be raw commits with their claimed trees; absent heads remain external claims. Tags are not peeled. These checks precede event, ref and custody publication. Held received originals are pinned under `refs/arc/retained/`. A candidate's optional original evidence-request digest binds its received document and declarant. Records without that intent remain readable and importable without establishing a registration retry. New rewrite events discard sender judgments and establish dependency-consistent approval carry against local objects (`arc guide rewrites-evidence`). Cyclic judgment states refuse with "rewrite judgments do not stabilize; nothing was imported" before publication. A rewrite event's retention refs are held under `refs/arc/retained/` for the imported change, and in repository scope, where the commit is here; a name that is no retention ref is refused, and events naming none import unchanged. Once the events are published, every commit the ledger cites that the bundle's object list delivered, that is here, and that no ref reaches is held under `refs/arc/retained/<change>/<subject>/<commit>` once per commit, leaving every name that already stands, and printed as `retained: <ref> <commit>`; --dry-run creates none (`arc guide change-bundles`). A projected falsification revision requires an active, uncontradicted rewrite admitted with rewrite authority. Legacy transport without an authorization receipt cannot move a revision or prove identity. Full and delta histories replay with the same admitted proof before publication. Paired stores and receivers with enrollments require a transport-asserted publisher and exact received-byte SHA256. Operator enrollment authorizes each introduced origin and capability; actor strings remain claims. Admission and its private authorization receipt publish atomically. Receipt permissions bind full canonical content and scope. Enrollment is revalidated under the publication lock; unpublished failures leave the format stamp unchanged. --provenance-only permits missing objects; it never bypasses authorization. --custody-dir installs an arc-custody-bundle/1 sidecar into the ledger's custody. The bundle must bind the manifest's digest; the manifest, its change, its entries against the references of the bundled change and repository events, every path, length and sha256, and the absence of symlinks are all checked before any event, ref or file is written, and corrupt content or an unsafe path refuses the whole import. Content already held is not copied again, and installation is reported only after the events are published; a failure there says so and repeating the import finishes it. A ledger `custody/` or `custody/sha256` directory that is a symlink refuses the import before any event is published. Unavailable entries stay unavailable and the summary says incomplete. A bundle that binds a sidecar imported without one reports how many references stay unavailable, the manifest it binds and the flag that installs it. Import initializes no replica. A listed `observed-commit` held here is pinned under `refs/arc/retained/` for the imported change. Candidate events stamp store format 7, including evaluations, selections, and promotions without a registration in the bundle. Events without model provenance retain that absence. Admitted map withdrawals apply even to maps already held; invalid withdrawal targets are refused before anything is written. So is a change history no command could have written: work after the change closed, an audit or post-integration disposition before it integrated, or a post-integration disposition on a finding that was resolved, accepted-risk, or obsolete when the change shipped, or a landing completion naming a member at a patchset or source head that member's ledger here does not hold. The bundled member and held partners follow the same combined repository history, including admitted rewrites arriving with the completion; a signature-only successor needs no newer partner patchset. Nonportable cost facts or bindings refuse transport: recording locators and unclassified cost reasons are not admitted. A newly admitted candidate evidence attachment requires its registration's original requested-evidence digest and matching declarant. Already-held attachments without an intent stay readable as unbound claims; their presence never implies producer consent
++Imported events retain their origin IDs, including IDs below a previously observed cursor; subsequent local IDs follow the held floor. Received-byte digest, dependency-closure completeness and acyclicity, object availability, and publishing authorization are checked before publication; any refusal writes nothing. An authorization refusal names the blocking event, its origin and missing capability, whether it is required by or outside the change's dependency closure, and a bounded remedy (re-export with a scoped bundle when outside; obtain an explicit grant or an authority-native replacement when inside). Unless --provenance-only is selected, every listed Git object must exist locally before any events or refs are written. Availability checks never fetch from a promisor remote. Bundles without an objects field retain advisory commit checks. Received source/tested/report heads that are held must be raw commits with their claimed trees; absent heads remain external claims. Tags are not peeled. These checks precede event, ref and custody publication. Held received originals are pinned under `refs/arc/retained/`. A candidate's optional original evidence-request digest binds its received document and declarant. Records without that intent remain readable and importable without establishing a registration retry. New rewrite events discard sender judgments and establish dependency-consistent approval carry against local objects (`arc guide rewrites-evidence`). Cyclic judgment states refuse with "rewrite judgments do not stabilize; nothing was imported" before publication. A rewrite event's retention refs are held under `refs/arc/retained/` for the imported change, and in repository scope, where the commit is here; a name that is no retention ref is refused, and events naming none import unchanged. Once the events are published, every commit the ledger cites that the bundle's object list delivered, that is here, and that no ref reaches is held under `refs/arc/retained/<change>/<subject>/<commit>` once per commit, leaving every name that already stands, and printed as `retained: <ref> <commit>`; --dry-run creates none (`arc guide change-bundles`). A projected falsification revision requires an active, uncontradicted rewrite admitted with rewrite authority. Legacy transport without an authorization receipt cannot move a revision or prove identity. Full and delta histories replay with the same admitted proof before publication. Paired stores and receivers with enrollments require a transport-asserted publisher and exact received-byte SHA256. Operator enrollment authorizes each introduced origin and capability; actor strings remain claims. Admission and its private authorization receipt publish atomically. Receipt permissions bind full canonical content and scope. Enrollment is revalidated under the publication lock; unpublished failures leave the format stamp unchanged. --provenance-only permits missing objects; it never bypasses authorization. --custody-dir installs an arc-custody-bundle/1 sidecar into the ledger's custody. The bundle must bind the manifest's digest; the manifest, its change, its entries against the references of the bundled change and repository events, every path, length and sha256, and the absence of symlinks are all checked before any event, ref or file is written, and corrupt content or an unsafe path refuses the whole import. Content already held is not copied again, and installation is reported only after the events are published; a failure there says so and repeating the import finishes it. A ledger `custody/` or `custody/sha256` directory that is a symlink refuses the import before any event is published. Unavailable entries stay unavailable and the summary says incomplete. A bundle that binds a sidecar imported without one reports how many references stay unavailable, the manifest it binds and the flag that installs it. Import initializes no replica. A listed `observed-commit` held here is pinned under `refs/arc/retained/` for the imported change. Candidate events stamp store format 7, including evaluations, selections, and promotions without a registration in the bundle. Events without model provenance retain that absence. Admitted map withdrawals apply even to maps already held; invalid withdrawal targets are refused before anything is written. So is a change history no command could have written: work after the change closed, an audit or post-integration disposition before it integrated, or a post-integration disposition on a finding that was resolved, accepted-risk, or obsolete when the change shipped, or a landing completion naming a member at a patchset or source head that member's ledger here does not hold. The bundled member and held partners follow the same combined repository history, including admitted rewrites arriving with the completion; a signature-only successor needs no newer partner patchset. Nonportable cost facts or bindings refuse transport: recording locators and unclassified cost reasons are not admitted. A newly admitted candidate evidence attachment requires its registration's original requested-evidence digest and matching declarant. Already-held attachments without an intent stay readable as unbound claims; their presence never implies producer consent
+@@ -3664 +3710 @@
+-Gate evidence only counts at the change's own head, so the command runs in the change's recorded worktree whichever checkout it was typed in; `--attest` records evidence arc did not run, and `--after-integration` keeps an integrated change's later check as a receipt that is never gate evidence. Acceptance executes local head gates even when imported evidence passed, and selects probes from the delivered patchset's bound brief. Baselines run in scratch checkouts. Declared timeouts also bound output-pipe cleanup after the shell exits. Arc kills the process group and does not wait for escaped descendants; unfinished readers supply no output tail, diagnostic artifact or environment identity. A gate's process group is killed when it ends, so nothing left in it outlives the run. SIGINT, SIGTERM or SIGHUP during a gate kills its group, records nothing from the run and ends arc with that signal. Executed gates capture combined stdout and stderr as private local artifacts: the first 16 MiB per run, retaining 16 completed captures. Events and status carry the producing store, relative path, retained and observed SHA-256 digests and sizes, and truncation or capture errors. Exports carry metadata only; expired files are unavailable diagnostics. Attested evidence carries no output capture. Configured path-stable build storage is leased through preparation, environment probes and gates. Probes never prepare or compile; unavailable storage supplies no environment identity. Storage reuse never supplies a passing gate result. A result whose evidence a busy ledger lock kept from being recorded prints as `not recorded:` and is not evidence; see `arc guide rules-claims`. A command exiting 75 within its timeout records `not-admitted`; see `arc guide change-gates`. Executed receipts separate `wait_ms`, `prepare_ms`, and command `run_ms`; `duration_ms` spans execution, including slot acquisition and in-run preparation. `prepare_ms` also includes preparation before environment probes; a batch charges shared preparation to its first executed command. `cpu_user_ms` and `cpu_system_ms` exclude the holder and are absent unless every descendant was accounted for. `load_average` and `core_count` describe the host at command start. These fields appear in `show --json` and `status`; attestations carry none. Budgets judge command run_ms under arc guide gates (`budget_mode`: `advisory` accepts completed measured integration passes with a warning, `legacy` requires busy-host proof or active `arc gates suspend`, `hard` refuses even on busy hosts). A refusal exits 1 and needs --rerun. Untimed evidence is unmeasured. Validated `Witness:` and `Change-size:` trailers over `merge-base..head` (`arc guide contributions`) bind reuse identity and pass via `ARC_WITNESSES` and `ARC_CHANGE_SIZE`; target-branch `invariants` files pass via `ARC_INVARIANTS`. Declared timeout_seconds and effective execution_limit_ms are recorded apart. See `arc guide change-gates` for accounting boundaries.
++Gate evidence only counts at the change's own head, so the command runs in the change's recorded worktree whichever checkout it was typed in; `--attest` records evidence arc did not run, and `--after-integration` keeps an integrated change's later check as a receipt that is never gate evidence. Acceptance executes local head gates even when imported evidence passed, and selects probes from the delivered patchset's bound brief. Baselines run in scratch checkouts. Declared timeouts also bound output-pipe cleanup after the shell exits. Arc kills the process group and does not wait for escaped descendants; unfinished readers supply no output tail, diagnostic artifact or environment identity. A gate's process group is killed when it ends, so nothing left in it outlives the run. SIGINT, SIGTERM or SIGHUP during a gate kills its group, records nothing from the run and ends arc with that signal. Executed gates capture combined stdout and stderr as private local artifacts: the first 16 MiB per run, retaining 16 completed captures. Events and status carry the producing store, relative path, retained and observed SHA-256 digests and sizes, and truncation or capture errors. Exports carry metadata only; expired files are unavailable diagnostics. Attested evidence carries no output capture. Configured path-stable build storage is leased through preparation, environment probes and gates. Probes never prepare or compile; unavailable storage supplies no environment identity. Storage reuse never supplies a passing gate result. A result whose evidence a busy ledger lock kept from being recorded prints as `not recorded:` and is not evidence; see `arc guide rules-claims`. A command exiting 75 within its timeout records `not-admitted`; see `arc guide change-gates`. Executed receipts separate `wait_ms`, `prepare_ms`, and command `run_ms`; `duration_ms` spans execution, including slot acquisition and in-run preparation. `prepare_ms` also includes preparation before environment probes; a batch charges shared preparation to its first executed command. `cpu_user_ms` and `cpu_system_ms` exclude the holder and are absent unless every descendant was accounted for. `load_average` and `core_count` describe the host at command start. These fields appear in `show --json` and `status`; attestations carry none. Budgets judge command run_ms under arc guide gates (`budget_mode`: `advisory` accepts completed measured integration passes with a warning, `legacy` requires busy-host proof or active `arc gates suspend`, `hard` refuses even on busy hosts). A refusal exits 1 and needs --rerun. Untimed evidence is unmeasured. Validated `Witness:` and `Change-size:` trailers over `merge-base..head` (`arc guide contributions`) bind reuse identity and pass via `ARC_WITNESSES` and `ARC_CHANGE_SIZE`; target-branch `invariants` files pass via `ARC_INVARIANTS`. Declared timeout_seconds and effective execution_limit_ms are recorded apart. On bare external work trees or repositories setting `status.showUntrackedFiles=no`, worktree snapshots copy the real index privately and stage only tracked updates (`git add -u`) without traversing or storing untracked files; executed runs are labeled `(executed)` apart from `--attest` (`(attested)`). See `arc guide change-gates` for accounting boundaries.
+@@ -3885 +3931,7 @@
+-Replay a change's branch onto its target, then snapshot the new head.
++Replay a change's branch onto its target or an explicit open parent, then snapshot the new head.
++
++Without `--parent`, `--continue`, or `--abort`, replays onto the change's target branch. With `--parent <CHANGE>`, replays only the child's own linear commit range (`previous_base..head`) onto the named open parent change's exact head while keeping the child's final integration target unchanged: the prior patchset base (or opening base) bounds the range to replay, the checked parent head becomes the new patchset `--base`, and final integration checks (`arc check`, `arc integrate`) continue to validate ancestry, approval, and gates against the child's integration target.
++
++Parent selection is explicit and never inferred from branch names. Before any branch mutation, arc pins the child head, previous base, parent change, and parent head, then re-verifies under canonical transition locks that the parent is still open on the same integration target, has not moved, is not self/cyclic, and that branch identity, worktree cleanliness, active claims, and actor/commit authority hold. Completing a stacked rebase records the new patchset with `--base <parent-rev>` and an exact old-to-new `history-rewritten` map without auto-granting approval; clean mechanical replay preserves inherited author coordinates and retention holds cited commits before mutation.
++
++A conflicting stacked rebase leaves Git's rebase in progress with persisted state naming the pinned parent revision and prior base; finish with `arc rebase --continue` (which re-verifies locks and the pinned parent revision before recording the map and patchset) or restore the pre-rebase branch with `arc rebase --abort` (recording no ledger events).
+@@ -3887 +3939 @@
+-Where Git can, arc replays with `git replay`: it runs no hooks, leaves the worktree alone, and writes the new tip to a ref arc reads. The replay runs in a temporary repository with no project configuration, sharing only the object store, so a merge driver or filter the project configures cannot run. The commits it creates carry no signature, whatever the repository configures for commits it makes; `arc rewrite sign` signs a replayed range. Such a replay carries a matching patchset's author coordinates, or completed bound-run attribution established at the original head before replay under `arc guide debt-review`, model included; the replaying session is not its implementer, and the patchset names exactly the tip that replay wrote. A `post-rewrite` hook, a reflog entry, a merge driver, or an inherited `GIT_REFLOG_ACTION` cannot make ordinary work look replayed. A Git that cannot replay, a refusal, or a conflict falls back to `git rebase`; an eligible approval carries only through an identical replay (`arc guide repair`). A stopped rebase leaves its partial resolution in progress. Before either replays, each commit of the replayed range that the ledger cites and none of the change's keep pins reaches is held under `refs/arc/retained/<change>/<subject>/<commit>`, and each ref created is printed as `retained: <ref> <commit>` (`arc guide rewrites-evidence`); a ref that cannot be created refuses the rebase before anything is replayed. `--contributors` and `--solo` decide the replayed patchset's contributor set; a declared member the replay carries over keeps its recorded coordinate, and one it does not carry is credited as declared. The snapshot links the artifact the change was opened from (`via: begin`) and the plan its brief names (`via: brief`), one link per file; a file named by both is linked once as `begin`. An unavailable artifact is omitted with a warning on stderr. Over another actor's live claim, a rebase without --contributors or --solo refuses before the branch moves. The change stays locked from that check until the replayed head is recorded, so a command acting on the change during the replay reports the lock busy. The recorded patchset carries when the rebase started (`rebase_started_at`), which `arc stats --round-trip` reports as the landing's rebase phase. The gates the replayed head owes are named after it is recorded; a failure to evaluate them is a warning, and the rebase still succeeds
++Where Git can, arc replays with `git replay`: it runs no hooks, leaves the worktree alone, and writes the new tip to a ref arc reads. The replay runs in a temporary repository with no project configuration, sharing only the object store, so a merge driver or filter the project configures cannot run. The commits it creates carry no signature, whatever the repository configures for commits it makes; `arc rewrite sign` signs a replayed range. Such a replay carries a matching patchset's author coordinates, or completed bound-run attribution established at the original head before replay under `arc guide debt-review`, model included; the replaying session is not its implementer, and the patchset names exactly the tip that replay wrote. A `post-rewrite` hook, a reflog entry, a merge driver, or an inherited `GIT_REFLOG_ACTION` cannot make ordinary work look replayed. A Git that cannot replay, a refusal, or a conflict falls back to `git rebase`; an eligible approval carries only through an identical target replay (`arc guide repair`). A stopped rebase leaves its partial resolution in progress. Before either replays, each commit of the replayed range that the ledger cites and none of the change's keep pins reaches is held under `refs/arc/retained/<change>/<subject>/<commit>`, and each ref created is printed as `retained: <ref> <commit>` (`arc guide rewrites-evidence`); a ref that cannot be created refuses the rebase before anything is replayed. `--contributors` and `--solo` decide the replayed patchset's contributor set; a declared member the replay carries over keeps its recorded coordinate, and one it does not carry is credited as declared. The snapshot links the artifact the change was opened from (`via: begin`) and the plan its brief names (`via: brief`), one link per file; a file named by both is linked once as `begin`. An unavailable artifact is omitted with a warning on stderr. Over another actor's live claim, a rebase without --contributors or --solo refuses before the branch moves. The change stays locked from that check until the replayed head is recorded, so a command acting on the change during the replay reports the lock busy. The recorded patchset carries when the rebase started (`rebase_started_at`), which `arc stats --round-trip` reports as the landing's rebase phase. The gates the replayed head owes are named after it is recorded; a failure to evaluate them is a warning, and the rebase still succeeds
+@@ -3899,2 +3951,2 @@
+-      --verify
+-          Run every required gate at the replayed head
++      --parent <CHANGE>
++          Replay the child's own commit range onto this open parent change's exact head while keeping the child's integration target unchanged
+@@ -3902,2 +3954,2 @@
+-      --contributors <ACTOR[,ACTOR...]>
+-          Explicitly set the contributors for this patchset. Recording a patchset while another actor holds a live claim on the change requires this or --solo. When the invoking actor is absent from the set and --on-behalf-of is omitted (e.g. adopting an external PR), snapshot represents the first declared contributor as `on_behalf_of` so the recording session does not claim authorship. Each is an actor: a harness:session form requires a nonempty session; a placeholder or a harness:model form carrying one refuses. A represented contributor follows the subject rules in `arc guide identity-options`
++      --continue
++          Continue an interrupted guarded stacked rebase after resolving conflicts
+@@ -3909,0 +3962,3 @@
++      --abort
++          Abort an interrupted guarded stacked rebase and restore pre-rebase state
++
+@@ -3915,3 +3969,0 @@
+-      --solo
+-          Record the invoking actor as the sole contributor; a placeholder actor or a harness:session actor with an empty session refuses
+-
+@@ -3922,0 +3975,6 @@
++      --verify
++          Run every required gate at the replayed head
++
++      --contributors <ACTOR[,ACTOR...]>
++          Explicitly set the contributors for this patchset. Recording a patchset while another actor holds a live claim on the change requires this or --solo. When the invoking actor is absent from the set and --on-behalf-of is omitted (e.g. adopting an external PR), snapshot represents the first declared contributor as `on_behalf_of` so the recording session does not claim authorship. Each is an actor: a harness:session form requires a nonempty session; a placeholder or a harness:model form carrying one refuses. A represented contributor follows the subject rules in `arc guide identity-options`
++
+@@ -3930,0 +3989,3 @@
++      --solo
++          Record the invoking actor as the sole contributor; a placeholder actor or a harness:session actor with an empty session refuses
++
+@@ -3954 +4015 @@
+-Every event naming a harness and session carries the store's verdict, with its reason unless corroborated, whether the session was detected or declared. Every established harness, session, and session link is exported; absent fields are explicitly unset. The resolved model is a comment and ARC_MODEL is always unset, so each write resolves its own model. Pi re-sets `PI_SESSION_FILE`, `PI_MODEL`, and `PI_REASONING_LEVEL` for every tool call, so those answer in preference to the recording while `PI_SESSION_ID` is the acting session, and a Claude subagent shares its parent's session id. An unfinished child recording leaves the invoking shell's owner ambiguous even if the parent's recording is newer, so no model is named, and no other model stands in for it; the reason names each unfinished child by the agent id and role its store records, three at most and then a count. Claude Code exposes no evidence that distinguishes a subagent's tool shell from its parent's. Completed children permit the parent's recorded model. For a corroborated Claude recording without a model selection, `arc env` and write-time model resolution re-read every 50 ms for up to 1 second to allow the model-bearing record to reach disk. Other store answers return immediately. A missing recording and a recording still without a model after the wait each receive an explicit diagnostic. A recorded model that is a placeholder (unknown, <synthetic>, ...) or a session id names no model: the diagnostic names the value and no write records it, and a live Pi value of that kind leaves the recording to answer. A live Pi variable that is set but not valid Unicode is unreadable, not absent: no model is named, since the recording may predate the turn in flight, and the diagnostic names the variable. Lookup reasons omit tapes' debug-quoted native-query failure prefix before their one-line, 240-character bound. Launch configuration does not establish an observed acting model. Not every harness exports a session variable, and a harness that does may not in every mode. OpenCode v2 exports none and is recognized by `OPENCODE_TERMINAL` or its process ancestry, printing the harness export, unsetting the session and model, and leaving the session as a comment to set by hand.
++Every event naming a harness and session carries the store's verdict, with its reason unless corroborated, whether the session was detected or declared. Every established harness, session, and session link is exported; absent fields are explicitly unset. The resolved model is a comment and ARC_MODEL is always unset, so each write resolves its own model. Pi re-sets `PI_SESSION_FILE`, `PI_MODEL`, and `PI_REASONING_LEVEL` for every tool call, so those answer in preference to the recording while `PI_SESSION_ID` is the acting session, and a Claude subagent shares its parent's session id. An unfinished child recording leaves the invoking shell's owner ambiguous even if the parent's recording is newer or `ARC_ROLE=lead` is set, so no model is named, and no other model stands in for it; the reason names each blocking child by the agent id and role its store records (three at most and then a count), names which stop evidence is missing (no completion timestamp, truncated parent notification history, legacy `delegated-agents:run` mirror without completion metadata/timestamp, or unreadable child metadata), and gives the explicit declaration route (`--model` or `ARC_MODEL` and `--actor`, recorded strictly as declared rather than observed). Claude Code exposes no evidence that distinguishes a subagent's tool shell from its parent's. Parent attribution is permitted only when every resolved child carries an authoritative stop event bound to the exact parent and child (a parent result, a matching task notification including killed tasks, or finished metadata with a usable timestamped ending). Writes emit this diagnostic once on stderr when model attribution is withheld. For a corroborated Claude recording without a model selection, `arc env` and write-time model resolution re-read every 50 ms for up to 1 second to allow the model-bearing record to reach disk. Other store answers return immediately. A missing recording and a recording still without a model after the wait each receive an explicit diagnostic. A recorded model that is a placeholder (unknown, <synthetic>, ...) or a session id names no model: the diagnostic names the value and no write records it, and a live Pi value of that kind leaves the recording to answer. A live Pi variable that is set but not valid Unicode is unreadable, not absent: no model is named, since the recording may predate the turn in flight, and the diagnostic names the variable. Lookup reasons carry tapes' structured failure causes directly under their one-line, 240-character bound (omitting tapes' debug-quoted native-query failure prefix when present), and unresolved lookups with store coverage report it separately as `# lookup coverage:`. Launch configuration does not establish an observed acting model. Not every harness exports a session variable, and a harness that does may not in every mode. OpenCode v2 exports none and is recognized by `OPENCODE_TERMINAL` or its process ancestry, printing the harness export, unsetting the session and model, and leaving the session as a comment to set by hand.
+@@ -3958 +4019 @@
+-The model comment includes the newest selection's timestamp and native id, and whether it is inside or before the recording's newest operator turn. An earlier observation may predate an effort change. ARC_MODEL stays unset so each write resolves its own model; declare one by hand with ARC_MODEL or --model only when it is known, since a write refuses a placeholder or a session id. Missing boundaries and incomplete head coverage are reported. A Codex selection outside the transcript tail is sought through at most sixteen 1 MiB metadata pages per invocation. A private checkpoint under the AI home's arc/cache/model-lookups resumes an unchanged recording; rerun env after a bounded lookup to continue. Changed recordings restart the search, and skipped records or source changes remain unresolved. Records no events; ledger reads do not require a parseable append policy. Leaves ARC_ACTOR untouched. Even a corroborated session needs a declared auditor or an explicit choice to record an undischarged read. See `arc audit --help`. Prints the build commit and tracked-tree clean/dirty state as a comment; builds outside Git and reusable invariant builds report unknown.
++The model comment includes the newest selection's timestamp and native id, and whether it is inside or before the recording's newest operator turn. An earlier observation may predate an effort change. ARC_MODEL stays unset so each write resolves its own model; declare one by hand with ARC_MODEL or --model only when it is known, since a write refuses a placeholder or a session id. When a write's lookup cannot identify a model, the event records a bounded typed `model_unavailable` cause and stderr explains it once for store-backed or live lookups. Missing boundaries and incomplete head coverage are reported. A Codex selection outside the transcript tail is sought through at most sixteen 1 MiB metadata pages per invocation. A private checkpoint under the AI home's arc/cache/model-lookups resumes an unchanged recording; rerun env after a bounded lookup to continue. Changed recordings restart the search, and skipped records or source changes remain unresolved. Records no events; ledger reads do not require a parseable append policy. Leaves ARC_ACTOR untouched. Even a corroborated session needs a declared auditor or an explicit choice to record an undischarged read. See `arc audit --help`. Prints the build commit and tracked-tree clean/dirty state as a comment; builds outside Git and reusable invariant builds report unknown.
+@@ -4201,0 +4263,2 @@
++When a local T3 host projection holds delegates for the change's thread, prints a non-authoritative `T3 Delegates` section (`t3_delegates` in `--json`, `basis: "t3-projection"`, `authoritative: false`) with recorded status counts and a `tapes exchange --delegates` drill-down command. Absent or unreadable T3 stores are omitted silently.
++
+@@ -4221 +4284 @@
+-          Include an exact claimed session's sensitive transcript, or a cause and reason (one bounded line) when its recording cannot be read; file reads take the newest 4 MiB
++          Include an exact claimed session's sensitive transcript, or a cause and reason (one bounded line) when its recording cannot be read; file reads take the newest 4 MiB. For Claude sessions with unfinished children lacking stop evidence or unreadable lineage, reports the diagnostic under `Subagents:` and `transcript.lineage_diagnostic`
+@@ -4553 +4616 @@
+-Refuses a shipped patchset holding a reserved-domain author or committer address, which `arc check` reports as `reserved-identity`; see `arc guide change-integration` for the domains, the range read and re-authoring. Readiness must have read the target revision and merge tree the decision observes; a disagreement refuses with exit 1 and writes nothing (`arc guide change-integration`). Integration runs where the target is checked out. That checkout's tracked modifications refuse, staged or unstaged. Untracked or ignored paths integration does not write are left in place and named in the report; a path integration would write that is already there without being tracked is refused by name. A head the target already contains closes at the target revision that holds it, without a merge commit. When no checkout holds the target, integration takes over the change's own checkout if it still holds the change branch and leaves it on the target. Integration in a slot requires exclusive use before takeover or merge and retains it through the slot's release; a busy slot refuses before either checkout or target changes. A gate's declared environment probe runs against the content being integrated: in this checkout or the change's worktree when either holds it clean, otherwise in a checkout made for it and removed before the merge or the refusal. Probe-only checkouts skip build preparation. The integration event records when the command started on the change (`started_at`), which `arc stats --round-trip` times its integration phase from. The integrated revision and closure event are printed before retention cleanup. A retention cleanup failure, including a ref lock or a hook rejecting deletion, warns with the ref prefixes that may still hold pins and does not fail the recorded integration. Style and history constraints are validated under the target and change locks against each authorization policy reading, retaining the original flags and enforcing the destination's declared actor requirement. Contribution trailers never block integration. By default (`[trailers] auto = true`), integration stamps missing applicable projected role trailers (`Planned-by`, `Implemented-by`, `Reviewed-by`, `Orchestrated-by`; see `--no-trailers` and `arc guide contributions`); post-integration audits stay in the ledger. A role line carrying a placeholder or a session id remains advisory to fix with `arc rewrite trailers --from <rev> --edits <file>` before integration. Approval clearance and debt derivation use destination plus operator policy; the invoking checkout's unmerged clearance setting does not apply. Destination declarations are pinned to the transition's observed revision; their actor requirement and agreement with authorization are required. Configuration disagreement refuses before merging. A queue's summary includes style and history refusals and all unattempted members. Known history, style, divergence and lifecycle constraints refuse before queue replay or gate preparation, including invoking-store and destination declared-actor requirements. Each member opens the landing store afresh, so earlier landings govern its append policy. Review refusals name the required local or external reviewer's next decision. The integrating role is this command's actor; `--on-behalf-of` records a ceremony subject beside it and never becomes the displayed integrator. Destination names select local branch refs even when a tag has the same name. Ready-to-send reuse requires matching patchset, destination branch and revision, contribution history and authorization. Its event and state retain those coordinates. Fast-forwards bind the ref update to the observed revision and update the checkout with read-tree; checkout failure attempts a guarded ref rollback. Both shapes isolate merge-shaping Git defaults. Transition failure, including checkout takeover, reports ref, HEAD, index and checkout state and preserves local and competing work. Fast-forwards changing initialized submodules refuse before Git mutation regardless of Git submodule ignore settings; use --shape no-ff or integrate manually with submodule updates. Closure publication failure reports whether the event is published, absent or unreadable; inspect publication and durability before retrying. An active claim warns as foreign unless the caller supplies a complete matching actor, harness, and session; absent or empty coordinates cannot match its owner. A change in a slot (arc guide slots) keeps its checkout under any cleanup setting: after recording, arc detaches the clean slot at the landed commit, deletes the merged branch with git branch -d, records slot-released and frees the lease; a slot in use or holding work keeps its lease and the output names the release command. With [slots] warm_after_integrate = true, a successful integration then starts one detached `arc slots warm --limit 1` when no slot's use lock is held, writing its output to warm.log in the pool root; it never blocks or fails the integration, and the output says what it started or why not.
++Refuses a shipped patchset holding a reserved-domain author or committer address, which `arc check` reports as `reserved-identity`; see `arc guide change-integration` for the domains, the range read and re-authoring. Readiness must have read the target revision and merge tree the decision observes; a disagreement refuses with exit 1 and writes nothing (`arc guide change-integration`). Integration runs where the target is checked out. That checkout's tracked modifications refuse, staged or unstaged. Untracked or ignored paths integration does not write are left in place and named in the report; a path integration would write that is already there without being tracked is refused by name. A head the target already contains closes at the target revision that holds it, without a merge commit. When no checkout holds the target, integration takes over the change's own checkout if it still holds the change branch and leaves it on the target. Integration in a slot requires exclusive use before takeover or merge and retains it through the slot's release; a busy slot refuses before either checkout or target changes. A gate's declared environment probe runs against the content being integrated: in this checkout or the change's worktree when either holds it clean, otherwise in a checkout made for it and removed before the merge or the refusal. Probe-only checkouts skip build preparation. The integration event records when the command started on the change (`started_at`), which `arc stats --round-trip` times its integration phase from. The integrated revision and closure event are printed before retention cleanup. A retention cleanup failure, including a ref lock or a hook rejecting deletion, warns with the ref prefixes that may still hold pins and does not fail the recorded integration. Style and history constraints are validated under the target and change locks against each authorization policy reading, retaining the original flags and enforcing the destination's declared actor requirement. Contribution trailers never block integration. By default (`[trailers] auto = true`), integration stamps missing applicable projected role trailers (`Planned-by`, `Implemented-by`, `Reviewed-by`, `Orchestrated-by`; see `--no-trailers` and `arc guide contributions`); post-integration audits stay in the ledger. A role line carrying a placeholder or a session id remains advisory to fix with `arc rewrite trailers --from <rev> --edits <file>` before integration. Approval clearance and debt derivation use destination plus operator policy; the invoking checkout's unmerged clearance setting does not apply. Destination declarations are pinned to the transition's observed revision; their actor requirement and agreement with authorization are required. Configuration disagreement refuses before merging. A queue's summary includes style and history refusals and all unattempted members. Known history, style, divergence and lifecycle constraints refuse before queue replay or gate preparation, including invoking-store and destination declared-actor requirements. Each member opens the landing store afresh, so earlier landings govern its append policy. Review refusals name the required local or external reviewer's next decision. The integrating role is this command's actor; `--on-behalf-of` records a ceremony subject beside it and never becomes the displayed integrator. Destination names select local branch refs even when a tag has the same name. Ready-to-send reuse requires matching patchset, destination branch and revision, contribution history and authorization. Its event and state retain those coordinates. Fast-forwards bind the ref update to the observed revision and update the checkout with read-tree; checkout failure attempts a guarded ref rollback. Both shapes isolate merge-shaping Git defaults. Transition failure, including checkout takeover, reports ref, HEAD, index and checkout state and preserves local and competing work. Fast-forwards changing initialized submodules refuse before Git mutation regardless of Git submodule ignore settings; use --shape no-ff or integrate manually with submodule updates. Closure publication failure reports whether the event is published, absent or unreadable; inspect publication and durability before retrying. An active claim warns as foreign unless the caller supplies a complete matching actor, harness, and session; absent or empty coordinates cannot match its owner. A change in a slot (arc guide slots) keeps its checkout under any cleanup setting: after recording, arc detaches the clean slot at the landed commit, deletes the merged branch with git branch -d, records slot-released and frees the lease; a slot in use or holding work keeps its lease and the output names the release command. With [slots] warm_after_integrate = true, a successful integration then starts one detached `arc slots warm --limit 1` when no slot's use lock is held, writing its output to warm.log in the pool root; it never blocks or fails the integration, and the output says what it started or why not. On a bare repository, guarded integration accepts an explicit `GIT_DIR` + `GIT_WORK_TREE` checkout whose `HEAD` holds the target branch cleanly; without one, integration refuses and names that route alongside `arc close --assert-integrated`.
+@@ -5890 +5953 @@
+-  diff     Report what a sandbox's ledger events, journal events, and Git refs differ by from the project it was cloned from
++  diff     Report what a sandbox's ledger events, journal events, Git refs, and retained custody differ by from the project it was cloned from
+@@ -5936,0 +6000,52 @@
++===== arc ledger --help =====
++Inspect ledger presence without creating or mutating ledger files
++
++Usage: arc ledger [OPTIONS] <COMMAND>
++
++Commands:
++  status  Report whether a change ledger exists here without creating any files
++  help    Print this message or the help of the given subcommand(s)
++
++Options:
++      --actor <ACTOR>
++          Acting identity; see `arc guide identity-options`
++
++      --harness <HARNESS>
++          Acting harness; see `arc guide identity-options`
++          
++          [env: ARC_HARNESS]
++
++      --session <SESSION>
++          Native acting session; see `arc guide identity-options`
++          
++          [env: ARC_SESSION]
++
++      --session-link <SESSION_LINK>
++          Private acting-session link; see `arc guide identity-options`
++          
++          [env: ARC_SESSION_LINK]
++
++      --model <MODEL>
++          Declared model and effort; see `arc guide identity-options`
++
++      --on-behalf-of <ON_BEHALF_OF>
++          Represented subject; an empty declared model or effort refuses; see `arc guide identity-options`
++          
++          [env: ARC_ON_BEHALF_OF]
++
++      --role <ROLE>
++          Execution boundary; see `arc guide identity-options`
++          
++          [env: ARC_ROLE]
++
++      --change <change_flag>
++          Change selection; see `arc guide identity-options`
++
++      --sandbox <SANDBOX>
++          Home-directory prefix; see `arc guide identity-options`
++          
++          [env: ARC_SANDBOX]
++
++  -h, --help
++          Print help (see a summary with '-h')
++
+@@ -6227 +6342 @@
+-Human ledger sections name guide topics for the blockers already observed. Open changes with post-review scope expansion carry a derived `[scope-expanded]` marker (`scope_expanded` in JSON), computed solely from recorded patchset footprints and ledger events without per-change Git diffs. The text debt summary caps inline touched surfaces to the top 8 with `(+N more)`, reports age buckets (`<=7d`, `8-30d`, `>30d`), and caps `debt-owed` entries to `--limit` with a `+N more — arc debt-list` pointer; unowned branches, merged branches with no owner, and unowned worktrees obey `--limit` with `(+N more)`. The text journal queue reports exact tier counts with a compact preview of up to 3 primary open items (bounded by `--limit`) and a `full queue: arc journal open` pointer; pass `--all` to render the full queue. JSON retains full lists and adds optional `debt_summary` with `age_buckets` and full `surfaces`. A journal project outside Git reports its journal without a ledger; ledger, replica and worktrees are null in JSON.
++Human ledger sections name guide topics for the blockers already observed. Open changes with post-review scope expansion carry a derived `[scope-expanded]` marker (`scope_expanded` in JSON), computed solely from recorded patchset footprints and ledger events without per-change Git diffs. The text debt summary caps inline touched surfaces to the top 8 with `(+N more)`, reports age buckets (`<=7d`, `8-30d`, `>30d`), and caps `debt-owed` entries to `--limit` with a `+N more — arc debt-list` pointer; unowned branches, merged branches with no owner, and unowned worktrees obey `--limit` with `(+N more)`. The text journal queue reports exact tier counts with a compact preview of up to 3 primary open items (bounded by `--limit`) and a `full queue: arc journal open` pointer; pass `--all` to render the full queue. JSON retains full lists and adds optional `debt_summary` with `age_buckets` and full `surfaces`. When `--sessions` is non-zero and a local T3 host projection holds delegates for a shown recent session's thread, adds a compact non-authoritative `t3 delegates` line (`recent_sessions[].t3_delegates` in JSON, `basis: "t3-projection"`, `authoritative: false`) with recorded status counts and a `tapes exchange --delegates` drill-down command; `--sessions 0` skips T3 reads entirely, and absent or unreadable T3 stores are omitted silently. A journal project outside Git reports its journal without a ledger; ledger, replica and worktrees are null in JSON.
+@@ -6782 +6897 @@
+-  discussion       Derived summary of a discussion: stance tally, participants, replies, age, and resolution with a resolver-participation flag (read-only)
++  discussion       Derived summary of a discussion: stance tally, participants, replies, convergence state, age, and resolution with a resolver-participation flag (read-only)
+@@ -6788,0 +6904,2 @@
++  park             Park a live actionable artifact in the later tier without changing its filename, kind, entry IDs, claims, positions, evidence, or history
++  unpark           Restore a parked artifact to its home queue tier without changing its filename, kind, entry IDs, claims, positions, evidence, or history
+@@ -6844,0 +6962,61 @@
++===== arc gates admission --help =====
++Inspect active holders, queued waiters, and recent receipts for exclusive gate admission
++
++Strictly read-only when called without a subcommand: probes live lock and waiter state without acquiring or mutating admission queues. Pass NAME to inspect one named exclusive resource or omit it to list every resource in the active exclusive namespace. Use `arc gates admission cancel` to safely cancel an owned waiting or running request using its ownership token. JSON is `arc-gate-admission/1`.
++
++Usage: arc gates admission [OPTIONS] [NAME] [COMMAND]
++
++Commands:
++  cancel  Safely cancel an owned waiting or running exclusive admission request
++  help    Print this message or the help of the given subcommand(s)
++
++Arguments:
++  [NAME]
++          Optional exclusive resource name (omitted: list all resources)
++
++Options:
++      --actor <ACTOR>
++          Acting identity; see `arc guide identity-options`
++
++      --harness <HARNESS>
++          Acting harness; see `arc guide identity-options`
++          
++          [env: ARC_HARNESS]
++
++      --json
++          Emit arc-gate-admission/1 JSON
++
++      --session <SESSION>
++          Native acting session; see `arc guide identity-options`
++          
++          [env: ARC_SESSION]
++
++      --session-link <SESSION_LINK>
++          Private acting-session link; see `arc guide identity-options`
++          
++          [env: ARC_SESSION_LINK]
++
++      --model <MODEL>
++          Declared model and effort; see `arc guide identity-options`
++
++      --on-behalf-of <ON_BEHALF_OF>
++          Represented subject; an empty declared model or effort refuses; see `arc guide identity-options`
++          
++          [env: ARC_ON_BEHALF_OF]
++
++      --role <ROLE>
++          Execution boundary; see `arc guide identity-options`
++          
++          [env: ARC_ROLE]
++
++      --change <change_flag>
++          Change selection; see `arc guide identity-options`
++
++      --sandbox <SANDBOX>
++          Home-directory prefix; see `arc guide identity-options`
++          
++          [env: ARC_SANDBOX]
++
++  -h, --help
++          Print help (see a summary with '-h')
++
+@@ -8658 +8836 @@
+-          Permit recreating commits reachable from the target or another local or remote-tracking branch. Permission never widens the default target..head range; use --from to name an inclusive shared range. A remote-tracking ref is its own work only when its fetch source, read from `remote.<name>.fetch`, is a branch with this branch's name; a ref no refspec writes stays protected, as do target refs. Every fetch source must name this branch, including for a configured upstream. Shared commits are refused without permission before any moves, including --dry-run
++          Permit recreating commits reachable from the target or another local or remote-tracking branch. Permission never widens the default target..head range; use --from to name an inclusive shared range. A remote-tracking ref is its own work only when its fetch source, read from `remote.<name>.fetch`, is a branch with this branch's name, or an unambiguous proven namespaced branch mapping for a non-protected branch (such as `+refs/heads/agent/*:refs/remotes/<r>/*` or `+refs/heads/agent/*:refs/heads/*`); unproven refs, ambiguous mappings, unrelated branches, and target refs stay protected. Every fetch source must name this branch, including for a configured upstream. Shared commits are refused without permission before any moves, including --dry-run
+@@ -8752 +8930 @@
+-          Permit recreating commits reachable from the target or another local or remote-tracking branch. A remote-tracking ref is its own work only when its fetch source, read from `remote.<name>.fetch`, is a branch with this branch's name; a ref no refspec writes stays protected, as do target refs. Every fetch source must name this branch, including for a configured upstream. Without permission shared commits are refused before any ref moves, including --dry-run; unchanged commits are left alone. Permission never changes the inclusive range named by --from
++          Permit recreating commits reachable from the target or another local or remote-tracking branch. A remote-tracking ref is its own work only when its fetch source, read from `remote.<name>.fetch`, is a branch with this branch's name, or an unambiguous proven namespaced branch mapping for a non-protected branch (such as `+refs/heads/agent/*:refs/remotes/<r>/*` or `+refs/heads/agent/*:refs/heads/*`); unproven refs, ambiguous mappings, unrelated branches, and target refs stay protected. Every fetch source must name this branch, including for a configured upstream. Without permission shared commits are refused before any ref moves, including --dry-run; unchanged commits are left alone. Permission never changes the inclusive range named by --from
+@@ -10250 +10428 @@
+-Each executor session bound to a selected run, and each participant, is measured through the pinned tapes reader over its whole recording, or, when the source is unavailable, from the facts `cost retain` kept, and the report says which. A fresh read that disagrees with facts retained at the same frontier shows the conflict. A session whose read failed and that no retained facts measure is unmeasured with `usage read failed`, or with `usage read failed transiently; a later read may succeed` where tapes found its store busy or unavailable through every attempt it makes. Direct totals count each undivided session whose work the item holds, and the item's share of each divided session with a span on it; inclusive totals for a change add the journal artifact it was begun from; the union counts each session once over the selection, a divided one by the selected items' shares. A run's figure is the segments that run alone covers. Every total names its quantity kind: the dollar figure a harness wrote is a harness-calculated estimate with an unknown pricing basis, a list-price estimate prices the disjoint categories by a `tapes-price-table/1` or `/2` table (`--prices`, else `TAPES_PRICES`, else `$XDG_CONFIG_HOME/tapes/prices.toml`) and the row of the model that served them, an event on a branch besides the active one by the model it names, a model's efforts priced together, a part no model is named for under uncertain attribution by no row, a figure one model served whole where its read leaves attribution uncertain with the unattributed-request reason, and a figure added up from segments by each segment's models, each share by its own recorded cache-write TTLs and reasons, never retained and absent with a reason when no table, model or row prices it. A `/2` row's long-context, time-of-day and validity terms are priced request by request from a fresh read, under the billing its recording establishes; retained facts hold no requests, so a term they could pay leaves a known subtotal. A price in doubt is a known subtotal at the least it can cost, with the most under `bound`, or `known_bound` where other reasons qualify it, in every total holding it. Token counts are resource quantities by tapes' categories. A harness's native counters add only within that harness: a raw input sum across harnesses is refused and other native sums are withheld. Tapes' disjoint categories (uncached input, cache read, cache write by TTL, output, reasoning as a subset of output, and their total) add across harnesses with each harness's convention, within one accounting basis. An unbound or conflicting dispatch withholds its work totals, and a missing amount leaves a total absent beside the known subtotal, never zero. Measurement, assignment, and identity coverage are reported apart. Every quantity names its accounting basis. Incompatible harness or basis domains withhold the combined quantity and expose partitions. Completeness is per category and is tapes' typed answer for the figure measured, never a count of its prose notes. A counter or disjoint category tapes qualifies is a known subtotal, with one fixed reason per tapes reason: a missing counter or price, a written zero price, a stopped request, an unreadable record, a read window or counter reset, an unestablished scope, an unattributed request, a category the counters do not determine, or a record carrying usage that no reading counted. Records that carry no usage, such as a harness's attachment notes, qualify nothing. A disjoint category carries the reasons tapes gives it, and the total those of its four categories. Only the reader's `--latest` selection warnings remain prose, counted as such. A recording that keeps several conversation paths, such as a rewound Pi session, counts each consumption event once across every retained branch and reports the events, their per-counter coverage and their identity. A Claude session's recorded total is reconciled per counter with the requests its family identifies: the residual is the signed difference, never clamped, with tapes' status and reasons, and a recorded total below its requests qualifies that counter. A recorded zero price beside nonzero or unknown usage is unpriced, never a measured zero. Token arithmetic preserves integers and refuses overflow. A native child a binding names is an executor row measured from its own recording by its own requests, with `parent`, roles from `--executor-role`, and its agent from its recording's served model, else its routes. A Claude session whose recording names native children with consumption of their own is measured by its own requests, because its recorded total covers them; held only in the recorded-total basis it is unmeasured (`recorded total covers its native children`), never counted beside them. A spawn a binding identified groups no overlap unless a Claude parent's family reconciliation is not `conserved`: a request both recordings hold then withholds a total holding the parent and its bound child between the larger and their sum. A bound child whose recording is gone is unmeasured (`child recording missing`). Each parent row carries `family`: its bound child rows, every child its recording names with its recording present or missing, `bound` when any dispatch binds it, and an unbound child's figure, the `unassigned` figure outside every total, absent beside its known subtotal when a child in it has no figure, and for Claude the `reconciliation`: whether its own requests and each child's add up to the family's identified union (`conserved`, `not-conserved` with `differs`, `unestablished`), with the residual, the recorded total less that union, the parent's and in no total. A delegated-agents mirror row is never listed. A recording that starts before its session's first dispatch has pre-dispatch consumption: assignment is incomplete and work totals are withheld. An unknown opening boundary likewise withholds them; session measurements remain available. A session the ledger gives one span is measured whole. Spans come only from the session's own ledger records, never from proximity: an executor's span is each bound run, from its dispatch to its recorded `run end`, open to the read frontier while it has none; a participant's span on a work item runs from its first to its last ledger event there, both inclusive; a review start (`arc review --start`) or a claim its own session records opens it; an event recorded on its behalf carries the invoker's instant and opens none. A session with several spans is cut at every span boundary into disjoint segments, read in one pass, so no request counts twice. A segment one item alone covers is that item's share; a segment several items cover, one none covers, and a request with no recorded time are unattributed, with the reasons `overlap`, `before first item`, `between items`, `after last item` and `request time unrecorded`. The shares and the unattributed part add up to the whole in the segments' accounting basis, per counter; `conservation` is `conserved` only when every counter compares, names a counter that does not add up under `differs` (`not-conserved`) and one either side leaves unknown under `uncompared` (`unestablished`). A Codex session's segments are in the summed-requests basis. A recorded total no span divides stays whole in its own basis on the session row, and the unattributed part names `recorded total not splittable`. A session that cannot be divided (`span reading unsupported`, `unmeasured`, `ledger records are unreadable`, `retained spans do not match the ledger`, `recorded on its behalf`) stays outside every share; when it also acted on work a figure does not hold, its share there is unknown and the figure is withheld, naming it. A divided session joins every figure by its items' shares, even one holding all of its work, so its unattributed part is never charged to a selection. A divided session's consumption before its first span is unattributed and withholds no share. `--allocate even` divides each segment several items cover evenly among them, and `--allocate following` gives what remains between two items to the next, labelled `allocated` beside the conserving figure; allocation is never the default. A participant's segments no item covers are estimated by its working stretches at `--idle` (default 45m): requests up to its own event serve that event's item, those after a stretch's last event serve the same item, and a stretch with no event of it stays unattributed. Estimates never apply to an executor; each is labelled `estimated` with basis `working-stretch` and its idle gap under `sessions[].split.estimate`, and figures carry the figure with estimates beside the measured one under `work[].estimated` and `union.estimated`. Lineage relatives are plain session ids, read from the whole recording. Unresolved locators and lineage notes make identity unknown; reasons are fixed categories. Recorded lineage and binding fork origins group potentially overlapping sessions transitively; exact unions of those groups are withheld beside bounds from the largest member to their sum. An origin outside the figure adds no consumption.
++Each executor session bound to a selected run, and each participant, is measured through the pinned tapes reader over its whole recording, or, when the source is unavailable, from the facts `cost retain` kept, and the report says which. A fresh read that disagrees with facts retained at the same frontier shows the conflict. A session whose read failed and that no retained facts measure is unmeasured with `usage read failed`, or with `usage read failed transiently; a later read may succeed` where tapes found its store busy or unavailable through every attempt it makes. Direct totals count each undivided session whose work the item holds, and the item's share of each divided session with a span on it; inclusive totals for a change add the journal artifact it was begun from; the union counts each session once over the selection, a divided one by the selected items' shares. A run's figure is the segments that run alone covers. Every total names its quantity kind: the dollar figure a harness wrote is a harness-calculated estimate with an unknown pricing basis, a list-price estimate prices the disjoint categories by a `tapes-price-table/1` or `/2` table (`--prices`, else `TAPES_PRICES`, else `$XDG_CONFIG_HOME/tapes/prices.toml`) and the row of the model that served them, an event on a branch besides the active one by the model it names, a model's efforts priced together, a part no model is named for under uncertain attribution by no row, a figure one model served whole where its read leaves attribution uncertain with the unattributed-request reason, and a figure added up from segments by each segment's models, each share by its own recorded cache-write TTLs and reasons, never retained and absent with a reason when no table, model or row prices it. A `/2` row's long-context, time-of-day and validity terms are priced request by request from a fresh read, under the billing its recording establishes; retained facts hold no requests, so a term they could pay leaves a known subtotal. A price in doubt is a known subtotal at the least it can cost, with the most under `bound`, or `known_bound` where other reasons qualify it, in every total holding it. Token counts are resource quantities by tapes' categories. A harness's native counters add only within that harness: a raw input sum across harnesses is refused and other native sums are withheld. Tapes' disjoint categories (uncached input, cache read, cache write by TTL, output, reasoning as a subset of output, and their total) add across harnesses with each harness's convention, within one accounting basis. An unbound or conflicting dispatch withholds its work totals, and a missing amount leaves a total absent beside the known subtotal, never zero. Measurement, assignment, and identity coverage are reported apart. Every quantity names its accounting basis. Incompatible harness or basis domains withhold the combined quantity and expose partitions. Completeness is per category and is tapes' typed answer for the figure measured, never a count of its prose notes. A counter or disjoint category tapes qualifies is a known subtotal, with one fixed reason per tapes reason: a missing counter or price, a written zero price, a stopped request, an unreadable record, a read window or counter reset, an unestablished scope, an unattributed request, a category the counters do not determine, or a record carrying usage that no reading counted. Records that carry no usage, such as a harness's attachment notes, qualify nothing. A disjoint category carries the reasons tapes gives it, and the total those of its four categories. Only the reader's `--latest` selection warnings remain prose, counted as such. A recording that keeps several conversation paths, such as a rewound Pi session, counts each consumption event once across every retained branch and reports the events, their per-counter coverage and their identity. A Claude session's recorded total is reconciled per counter with the requests its family identifies against the measured recording's frontier and SHA-256 digest: the residual is the signed difference, never clamped, with tapes' status and reasons, a recorded total below its requests qualifies that counter, and a missing or mismatched parent frontier or digest leaves only the residual unavailable. A recorded zero price beside nonzero or unknown usage is unpriced, never a measured zero. Token arithmetic preserves integers and refuses overflow. A native child a binding names is an executor row measured from its own recording by its own requests, with `parent`, roles from `--executor-role`, and its agent from its recording's served model, else its routes. A Claude session whose recording names native children with consumption of their own is measured by its own requests, because its recorded total covers them; held only in the recorded-total basis it is unmeasured (`recorded total covers its native children`), never counted beside them. A spawn a binding identified groups no overlap unless a Claude parent's family reconciliation is not `conserved`: a request both recordings hold then withholds a total holding the parent and its bound child between the larger and their sum. A bound child whose recording is gone is unmeasured (`child recording missing`). Each parent row carries `family`: its bound child rows, every child its recording names with its recording present or missing, `bound` when any dispatch binds it, and an unbound child's figure, the `unassigned` figure outside every total, absent beside its known subtotal when a child in it has no figure, and for Claude the `reconciliation`: whether its own requests and each child's add up to the family's identified union (`conserved`, `not-conserved` with `differs`, `unestablished`), with the residual, the recorded total less that union, the parent's and in no total. A delegated-agents mirror row is never listed. A recording that starts before its session's first dispatch has pre-dispatch consumption: assignment is incomplete and work totals are withheld. An unknown opening boundary likewise withholds them; session measurements remain available. A session the ledger gives one span is measured whole. Spans come only from the session's own ledger records, never from proximity: an executor's span is each bound run, from its dispatch to its recorded `run end`, open to the read frontier while it has none; a participant's span on a work item runs from its first to its last ledger event there, both inclusive; a review start (`arc review --start`) or a claim its own session records opens it; an event recorded on its behalf carries the invoker's instant and opens none. A session with several spans is cut at every span boundary into disjoint segments, read in one pass, so no request counts twice. A segment one item alone covers is that item's share; a segment several items cover, one none covers, and a request with no recorded time are unattributed, with the reasons `overlap`, `before first item`, `between items`, `after last item` and `request time unrecorded`. The shares and the unattributed part add up to the whole in the segments' accounting basis, per counter; `conservation` is `conserved` only when every counter compares, names a counter that does not add up under `differs` (`not-conserved`) and one either side leaves unknown under `uncompared` (`unestablished`). A Codex session's segments are in the summed-requests basis. A recorded total no span divides stays whole in its own basis on the session row, and the unattributed part names `recorded total not splittable`. A session that cannot be divided (`span reading unsupported`, `unmeasured`, `ledger records are unreadable`, `retained spans do not match the ledger`, `recorded on its behalf`) stays outside every share; when it also acted on work a figure does not hold, its share there is unknown and the figure is withheld, naming it. A divided session joins every figure by its items' shares, even one holding all of its work, so its unattributed part is never charged to a selection. A divided session's consumption before its first span is unattributed and withholds no share. `--allocate even` divides each segment several items cover evenly among them, and `--allocate following` gives what remains between two items to the next, labelled `allocated` beside the conserving figure; allocation is never the default. A participant's segments no item covers are estimated by its working stretches at `--idle` (default 45m): requests up to its own event serve that event's item, those after a stretch's last event serve the same item, and a stretch with no event of it stays unattributed. Estimates never apply to an executor; each is labelled `estimated` with basis `working-stretch` and its idle gap under `sessions[].split.estimate`, and figures carry the figure with estimates beside the measured one under `work[].estimated` and `union.estimated`. Lineage relatives are plain session ids, read from the whole recording. Unresolved locators and lineage notes make identity unknown; reasons are fixed categories. Recorded lineage and binding fork origins group potentially overlapping sessions transitively; exact unions of those groups are withheld beside bounds from the largest member to their sum. An origin outside the figure adds no consumption.
+@@ -11426 +11604 @@
+-Report what a sandbox's ledger events, journal events, and Git refs differ by from the project it was cloned from
++Report what a sandbox's ledger events, journal events, Git refs, and retained custody differ by from the project it was cloned from
+@@ -11428 +11606 @@
+-Records no events; ledger reads do not require a parseable append policy.
++Compares referenced custody objects across both sides by presence and availability (`available`, `missing`, `unreadable`, `corrupt`) without revealing custody payload bytes. Versioned `arc-sandbox-diff/2`. Records no events; ledger reads do not require a parseable append policy.
+@@ -11533,0 +11712,53 @@
++===== arc ledger status --help =====
++Report whether a change ledger exists here without creating any files
++
++Distinguishes `no-repository`, `absent`, `empty`, `present`, and `unreadable` (with `cause`) in text or `arc-ledger-status/1` JSON. Reuses the same discovery path as ledger reads (including Git worktrees, `gitdir`, `ARC_DATA_DIR`, `ARC_DATA_ROOT`, and `--sandbox`) without creating `.git/arc`, lock files, or Git refs. Exits 0 for `no-repository`, `absent`, `empty`, and `present`; exits 1 for `unreadable` while still printing the report on stdout.
++
++Usage: arc ledger status [OPTIONS]
++
++Options:
++      --actor <ACTOR>
++          Acting identity; see `arc guide identity-options`
++
++      --json
++          Emit the machine-readable arc-ledger-status/1 JSON view
++
++      --harness <HARNESS>
++          Acting harness; see `arc guide identity-options`
++          
++          [env: ARC_HARNESS]
++
++      --session <SESSION>
++          Native acting session; see `arc guide identity-options`
++          
++          [env: ARC_SESSION]
++
++      --session-link <SESSION_LINK>
++          Private acting-session link; see `arc guide identity-options`
++          
++          [env: ARC_SESSION_LINK]
++
++      --model <MODEL>
++          Declared model and effort; see `arc guide identity-options`
++
++      --on-behalf-of <ON_BEHALF_OF>
++          Represented subject; an empty declared model or effort refuses; see `arc guide identity-options`
++          
++          [env: ARC_ON_BEHALF_OF]
++
++      --role <ROLE>
++          Execution boundary; see `arc guide identity-options`
++          
++          [env: ARC_ROLE]
++
++      --change <change_flag>
++          Change selection; see `arc guide identity-options`
++
++      --sandbox <SANDBOX>
++          Home-directory prefix; see `arc guide identity-options`
++          
++          [env: ARC_SANDBOX]
++
++  -h, --help
++          Print help (see a summary with '-h')
++
+@@ -15286 +15517 @@
+-Record a settled decision, which is what resolves a discussion
++Record a settled decision, which is what resolves a discussion. With `--resolves <discussion>` and `--basis agreed|ruling`, binds the decision structurally to the discussion's recorded convergence, exact accepted position revision, observed round count, and optional operative scope (`--scope`, e.g. `plan-only`, `design`, `execute`). Refuses `--basis agreed` without a standing acceptance and refuses `--rounds` contradicted by the recorded exchange
+@@ -15366,0 +15598,19 @@
++      --resolves <FILE>
++          Bare local discussion filename resolved by this decision
++
++      --basis <BASIS>
++          Structural decision basis: `agreed` requires a standing exact acceptance on `--resolves`; `ruling` records an explicit resolution
++
++          Possible values:
++          - agreed: Requires a standing exact acceptance on the resolved discussion
++          - ruling: Explicit resolution without requiring recorded agreement
++
++      --accepted <POSITION_ID>
++          Position ID whose exact recorded resolution this decision adopts (binds its current revision digest; requires `--resolves`)
++
++      --rounds <N>
++          Observed discussion round count this decision rests on; refused when the recorded exchange contradicts it (requires `--resolves`)
++
++      --scope <TEXT>
++          Operative scope authorized by this decision (e.g. `plan-only`, `design`, `execute`, or a concise one-line scope statement). Never collapses a proposal or plan-only scope into execution permission or dispatch delivery (requires `--basis`)
++
+@@ -16145 +16395 @@
+-Add a position block to an artifact and emit a typed `position` event. `--stance` writes the `Position: for | against | amend` line above the body; without it, the body can provide that line itself. Use `arc journal position <file> --body-file - --question <id> --option <opt>` to argue under one branch of an open question instead of unconditionally. Target availability is checked before reading the body and again under the transition lock
++Add a position block to an artifact and emit a typed `position` event. `--stance` writes the `Position: for | against | amend` line above the body; without it, the body can provide that line itself. `--accepts <position-id>` records exact acceptance of that position's current recorded revision; any body text is preserved as commentary without amending the accepted resolution, and `--stance amend` or `against` is refused. Conditional acceptance is `--stance amend` without `--accepts`. Use `arc journal position <file> --body-file - --question <id> --option <opt>` to argue under one branch of an open question instead of unconditionally. Target availability is checked before reading the body and again under the transition lock. Refusals on closed or consumed discussions state that the position was not lost and print a runnable evidence or successor command
+@@ -16147 +16397 @@
+-Usage: arc journal position [OPTIONS] --body-file <BODY_FILE> <FILENAME>
++Usage: arc journal position [OPTIONS] <FILENAME>
+@@ -16164 +16414 @@
+-          Body source: a file path, or '-' for stdin (the position argument, written verbatim below a tool-computed `### Position` heading)
++          Body source: a file path, or '-' for stdin (the position argument, written verbatim below a tool-computed `### Position` heading). Optional when `--accepts` is given
+@@ -16181,2 +16431,2 @@
+-      --question <QUESTION>
+-          Argue under one option of an open question, rather than unconditionally. Pass the question ID; `--option` names the branch
++      --accepts <POSITION_ID>
++          Position ID whose exact recorded resolution this position accepts. Binds the target position's current revision digest so later edits or amendments do not carry acceptance forward; incompatible with `--stance amend` or `against`
+@@ -16192,5 +16442,2 @@
+-      --option <OPTION>
+-          The option this position argues under; requires `--question`
+-
+-      --archived
+-          Explicitly append to an unresolved discussion in cold storage
++      --question <QUESTION>
++          Argue under one option of an open question, rather than unconditionally. Pass the question ID; `--option` names the branch
+@@ -16203,2 +16450,5 @@
+-      --attach <FILE>
+-          Attach a raster image (PNG, JPEG, WebP, or GIF, up to 5 MiB) content-addressed under `attachments/<sha256>.<ext>` and append its Markdown reference; repeatable
++      --option <OPTION>
++          The option this position argues under; requires `--question`
++
++      --archived
++          Explicitly append to an unresolved discussion in cold storage
+@@ -16210,0 +16461,3 @@
++      --attach <FILE>
++          Attach a raster image (PNG, JPEG, WebP, or GIF, up to 5 MiB) content-addressed under `attachments/<sha256>.<ext>` and append its Markdown reference; repeatable
++
+@@ -17183 +17436 @@
+-          [possible values: stance, option, actor, model, ref, title, planners]
++          [possible values: stance, option, actor, model, ref, title, planners, scope]
+@@ -17848 +18101 @@
+-Derived summary of a discussion: stance tally, participants, replies, age, and resolution with a resolver-participation flag (read-only). JSON lists typed evidence backlinks separately from the stance tally. The tally counts `Position: for | against | amend` lines inside `### Position` blocks, and flags blocks that state no stance. Indented code and unrecorded fenced entry examples are prose; recorded position, evidence, question, and answer markers terminate an open fence, and a heading repeating an entry ID already met is a quotation. Reports each open question with the positions argued under every option, so a branch nobody explored is visible before the question is answered. Resolve a discussion with `journal consume --outcome done --decision <file>` Records no events; ledger reads do not require a parseable append policy. Recorded models that are missing, placeholders or session ids print as model not recorded, qualified by the harness when it is established. JSON production identities retain raw models with model_recorded: false when missing, placeholders or session ids; valid models omit the flag
++Derived summary of a discussion: stance tally, participants, replies, convergence state, age, and resolution with a resolver-participation flag (read-only). JSON lists typed evidence backlinks separately from the stance tally. Convergence derives `agreed` or `open` strictly from typed `--accepts` events matching the target position's exact current revision (never from prose), reports the accepted position and revision, accepting participant, observed round, each participant's last position, repeated same-party turns, and `next_participant` when strict two-party alternation uniquely determines one (or null with an uncertainty reason). The tally counts `Position: for | against | amend` lines inside `### Position` blocks, and flags blocks that state no stance. Indented code and unrecorded fenced entry examples are prose; recorded position, evidence, question, and answer markers terminate an open fence, and a heading repeating an entry ID already met is a quotation. Reports each open question with the positions argued under every option, so a branch nobody explored is visible before the question is answered. Resolve a discussion with `journal consume --outcome done --decision <file>` Records no events; ledger reads do not require a parseable append policy. Recorded models that are missing, placeholders or session ids print as model not recorded, qualified by the harness when it is established. JSON production identities retain raw models with model_recorded: false when missing, placeholders or session ids; valid models omit the flag
+@@ -18200 +18453 @@
+-          Decision artifact that records the verdict (valid with --outcome done)
++          Decision artifact that records the verdict (valid with --outcome done); carries any structured decision basis onto the consumption event after checking consistency with the consumed discussion
+@@ -18301,0 +18555,133 @@
++===== arc journal park --help =====
++Park a live actionable artifact in the later tier without changing its filename, kind, entry IDs, claims, positions, evidence, or history.
++
++Appends a typed `parked` event under the transition lock. Consumed, archived, relocated, pending-transition, non-actionable, and already-parked artifacts are refused without writing. `--dry-run` validates and previews without writing. `--global` targets the operator journal.
++
++Usage: arc journal park [OPTIONS] <FILENAME>
++
++Arguments:
++  <FILENAME>
++          Artifact filename inside the journal dir (a name, not a path)
++
++Options:
++      --actor <ACTOR>
++          Acting identity; see `arc guide identity-options`
++
++      --global
++          Target the operator journal at <ai-home>/arc/journals/global, from any directory. All journal kinds share this scope. With promote, the source is a project memory and the destination is global
++
++      --reason <REASON>
++          Optional single-line reason recorded on the `parked` event
++          
++          [alias: --note]
++
++      --dry-run
++          Validate and preview without writing anything
++
++      --harness <HARNESS>
++          Acting harness; see `arc guide identity-options`
++          
++          [env: ARC_HARNESS]
++
++      --session <SESSION>
++          Native acting session; see `arc guide identity-options`
++          
++          [env: ARC_SESSION]
++
++      --session-link <SESSION_LINK>
++          Private acting-session link; see `arc guide identity-options`
++          
++          [env: ARC_SESSION_LINK]
++
++      --model <MODEL>
++          Declared model and effort; see `arc guide identity-options`
++
++      --on-behalf-of <ON_BEHALF_OF>
++          Represented subject; an empty declared model or effort refuses; see `arc guide identity-options`
++          
++          [env: ARC_ON_BEHALF_OF]
++
++      --role <ROLE>
++          Execution boundary; see `arc guide identity-options`
++          
++          [env: ARC_ROLE]
++
++      --change <change_flag>
++          Change selection; see `arc guide identity-options`
++
++      --sandbox <SANDBOX>
++          Home-directory prefix; see `arc guide identity-options`
++          
++          [env: ARC_SANDBOX]
++
++  -h, --help
++          Print help (see a summary with '-h')
++
++===== arc journal unpark --help =====
++Restore a parked artifact to its home queue tier without changing its filename, kind, entry IDs, claims, positions, evidence, or history.
++
++Appends typed `unparked` event(s) bound to each active park state under the transition lock (including historical `later`-kind filings). Consumed artifacts are refused so closed work is never revived; use `journal reopen` to reverse a consumption. Passing `--park-id` rejects stale or concurrent transitions whose active park state no longer matches. `--dry-run` validates and previews without writing. `--global` targets the operator journal.
++
++Usage: arc journal unpark [OPTIONS] <FILENAME>
++
++Arguments:
++  <FILENAME>
++          Artifact filename inside the journal dir (a name, not a path)
++
++Options:
++      --actor <ACTOR>
++          Acting identity; see `arc guide identity-options`
++
++      --global
++          Target the operator journal at <ai-home>/arc/journals/global, from any directory. All journal kinds share this scope. With promote, the source is a project memory and the destination is global
++
++      --reason <REASON>
++          Optional single-line reason recorded on each `unparked` event
++          
++          [alias: --note]
++
++      --harness <HARNESS>
++          Acting harness; see `arc guide identity-options`
++          
++          [env: ARC_HARNESS]
++
++      --park-id <ID>
++          Require and reverse only this exact active park ID (or `kind:later`), refusing if the standing park state changed concurrently
++
++      --dry-run
++          Validate and preview without writing anything
++
++      --session <SESSION>
++          Native acting session; see `arc guide identity-options`
++          
++          [env: ARC_SESSION]
++
++      --session-link <SESSION_LINK>
++          Private acting-session link; see `arc guide identity-options`
++          
++          [env: ARC_SESSION_LINK]
++
++      --model <MODEL>
++          Declared model and effort; see `arc guide identity-options`
++
++      --on-behalf-of <ON_BEHALF_OF>
++          Represented subject; an empty declared model or effort refuses; see `arc guide identity-options`
++          
++          [env: ARC_ON_BEHALF_OF]
++
++      --role <ROLE>
++          Execution boundary; see `arc guide identity-options`
++          
++          [env: ARC_ROLE]
++
++      --change <change_flag>
++          Change selection; see `arc guide identity-options`
++
++      --sandbox <SANDBOX>
++          Home-directory prefix; see `arc guide identity-options`
++          
++          [env: ARC_SANDBOX]
++
++  -h, --help
++          Print help (see a summary with '-h')
++
+@@ -18806,0 +19193,72 @@
++
++      --model <MODEL>
++          Declared model and effort; see `arc guide identity-options`
++
++      --on-behalf-of <ON_BEHALF_OF>
++          Represented subject; an empty declared model or effort refuses; see `arc guide identity-options`
++          
++          [env: ARC_ON_BEHALF_OF]
++
++      --role <ROLE>
++          Execution boundary; see `arc guide identity-options`
++          
++          [env: ARC_ROLE]
++
++      --change <change_flag>
++          Change selection; see `arc guide identity-options`
++
++      --sandbox <SANDBOX>
++          Home-directory prefix; see `arc guide identity-options`
++          
++          [env: ARC_SANDBOX]
++
++  -h, --help
++          Print help (see a summary with '-h')
++
++===== arc gates admission cancel --help =====
++Safely cancel an owned waiting or running exclusive admission request
++
++Verifies the ownership capability token, owner project, and live process identity (PID start ticks and process-group leadership) at the point of action. Kills only the owned command process group and keeps the exclusive lock held until the last owned descendant exits.
++
++Usage: arc gates admission cancel [OPTIONS] --token <TOKEN> <NAME> <REQUEST_ID>
++
++Arguments:
++  <NAME>
++          Exclusive resource name
++
++  <REQUEST_ID>
++          Admission request ID to cancel
++
++Options:
++      --actor <ACTOR>
++          Acting identity; see `arc guide identity-options`
++
++      --token <TOKEN>
++          Ownership capability token for the request
++
++      --harness <HARNESS>
++          Acting harness; see `arc guide identity-options`
++          
++          [env: ARC_HARNESS]
++
++      --project <PROJECT>
++          Owner project path (defaults to the current repository when inside one)
++
++      --reason <REASON>
++          Optional cancellation reason recorded on the admission receipt
++
++      --session <SESSION>
++          Native acting session; see `arc guide identity-options`
++          
++          [env: ARC_SESSION]
++
++      --session-link <SESSION_LINK>
++          Private acting-session link; see `arc guide identity-options`
++          
++          [env: ARC_SESSION_LINK]
++
++      --wait
++          Wait until the cancelled holder and all owned descendants exit
++
++      --json
++          Emit arc-gate-admission/1 JSON

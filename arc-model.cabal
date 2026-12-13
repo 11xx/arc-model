@@ -65,6 +65,18 @@ extra-source-files:
     evidence/repin/ccbfb797/reproduce.sh
     evidence/repin/ccbfb797/budget-replay.py
     evidence/repin/ccbfb797/budget-results.json
+    evidence/repin/f8aa514d/CAPTURE.md
+    evidence/repin/f8aa514d/binary.sha256
+    evidence/repin/f8aa514d/build.txt
+    evidence/repin/f8aa514d/version.txt
+    evidence/repin/f8aa514d/topic-errors.txt
+    evidence/repin/f8aa514d/guide.diff
+    evidence/repin/f8aa514d/help.diff
+    evidence/repin/f8aa514d/index.diff
+    evidence/repin/f8aa514d/topics/*.txt
+    evidence/repin/f8aa514d/reproduce.sh
+    evidence/repin/f8aa514d/stacked-replay.py
+    evidence/repin/f8aa514d/stacked-results.json
 homepage:           https://github.com/11xx/arc-model
 bug-reports:        https://github.com/11xx/arc-model/issues
 

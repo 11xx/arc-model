@@ -1184,6 +1184,11 @@ under unsettled design would have to be settled first.
 ## Comparison revision
 
 comparisonRevision names source revision
+f8aa514db2a8b843178954ab636cb373c9d613bc. The clean comparison
+executable has build revision `f8aa514db2a8b843178954ab636cb373c9d613bc`.
+Its SHA-256 is `a77f6df80cad17c5c2188aea8649b8d0424add2f87bf9d2209bebf24c81964df`.
+The [stacked-replay comparison](evidence/repin/f8aa514d/CAPTURE.md) uses the
+preceding source revision
 ccbfb797a8fb5d6efb335c665168307d629d21aa. The clean comparison
 executable has build revision `ccbfb797a8fb5d6efb335c665168307d629d21aa`.
 Its SHA-256 is `eaa7084c4b963106208947ec74c8f3bdc4bd163cbcd391b549628594feccd840`.
@@ -3803,3 +3808,109 @@ operator-layer and staging modes, performance item recovery and reopening,
 store format 17 fences, `gates init` and `--parallel` runs are not
 exercised. These runs include no generated, check-time or candidate
 differential cases.
+
+## Re-pin at f8aa514d
+
+The [public capture](evidence/repin/f8aa514d/CAPTURE.md) compares the clean
+executable `arc 2026.9.29`, build `f8aa514db2a8b843178954ab636cb373c9d613bc`,
+SHA-256 `a77f6df80cad17c5c2188aea8649b8d0424add2f87bf9d2209bebf24c81964df`,
+with ccbfb797. The [guide](evidence/repin/f8aa514d/guide.diff),
+[help](evidence/repin/f8aa514d/help.diff) and
+[index](evidence/repin/f8aa514d/index.diff) differences cover 27 changed
+topics, 29 changed and 6 added help surfaces. The map agrees. Of the 78
+indexed topics, 50 agree and one cannot be printed (below). The contract was
+reconciled with these differences before any replay.
+
+### Contract classification
+
+| Public surface | Permission and boundary |
+| --- | --- |
+| `rebase`, [rewrites evidence](evidence/repin/f8aa514d/topics/rewrites-evidence.txt), [change commands](evidence/repin/f8aa514d/topics/change-commands.txt) (C48) | `arc rebase --parent` replays a child's own range onto an open parent change's exact head, records the patchset on the parent revision with an exact rewrite map, and keeps the child's integration target. It carries no approval: "an eligible approval carries only through an identical target replay". Modeled. |
+| `import`, `export`, `accept`, [delivery](evidence/repin/f8aa514d/topics/delivery.txt), [replicas](evidence/repin/f8aa514d/topics/replicas.txt), [change bundles](evidence/repin/f8aa514d/topics/change-bundles.txt) (C24, C26) | Ordinary delivery is scoped to the change's verified dependency closure, excluding `blocked_by` prerequisites and unrelated rewrites. Import and acceptance verify the closure before publishing, and any refusal admits nothing. Non-branch objects travel in a companion Git bundle and must be held before acceptance. The return path imports the authority's signed closure under enrolled capabilities. Admission stays an observation. |
+| `integrate`, [sandbox](evidence/repin/f8aa514d/topics/sandbox.txt) (C20) | A bare repository integrates only through an explicit `GIT_DIR` + `GIT_WORK_TREE` checkout whose `HEAD` holds the target branch with no tracked modifications. Otherwise integration refuses and names that route. Checkout binding is outside the model. |
+| `roles`, `trailers`, [contributions](evidence/repin/f8aa514d/topics/contributions.txt), [schemas](evidence/repin/f8aa514d/topics/schemas.txt) (C4, C27) | Post-integration role corrections are append-only, ledger-only facts. They change no closure authorization, approval, model-independence fact or debt. Per-commit trailer scoping and single-participant advice never block. |
+| `query`, [assurance](evidence/repin/f8aa514d/topics/assurance.txt) (C40) | A read whose recorded model disagrees with its session store's observation is `model-contested` and never `fresh`. Staleness gates nothing. |
+| [Gates](evidence/repin/f8aa514d/topics/gates.txt), `gates admission` (C35) | Exclusive admission orders waiters `landing` > `acceptance` > `implementation`, FIFO within a role, with a two-bypass starvation bound. Cancelling never records a pass. Ordering stays outside evidence identity and outside the model. |
+| `env`, `log`, [identity topics](evidence/repin/f8aa514d/topics/identity-sessions.txt) | Parent model attribution with live subagents now needs an authoritative stop event per child, and unresolved lookups record `model_unavailable`. These rules decide which reviewer coordinate is recorded. The model takes that coordinate as input (C4). |
+| `verify` (C16) | On bare external work trees or with `status.showUntrackedFiles=no`, worktree snapshots stage only tracked updates. Tree acquisition is an observation, and dirty evidence still needs its waiver. |
+| `rewrite sign`, `rewrite trailers`, [rewrites operations](evidence/repin/f8aa514d/topics/rewrites-operations.txt) | A proven namespaced fetch mapping can identify a change's tracking ref for scoped signing. Target and protected refs stay protected. Shared-history protection is outside the contract. |
+| `gates`, `stats`, `show`, [change gates](evidence/repin/f8aa514d/topics/change-gates.txt), [gate costs](evidence/repin/f8aa514d/topics/gate-costs.txt) | Landing-stage timings and comparable groups are read-only diagnostics that alter no acceptance. |
+| `ledger status`, `events --id`, `journal park`/`unpark`, journal discussions, cost commit ownership, `rescue`/`catchup` T3 projections, `sandbox diff` | Reads, journal tiers and accounting. None is an authorization input. |
+
+### Findings for arc's public documentation
+
+These findings belong to arc and are recorded here rather than in arc's
+repository or ledger.
+
+1. **An indexed topic the executable refuses to print.** `arc guide
+   change-integration` exits 1 with `error: compiled topic exceeds its byte
+   budget`. The topic is listed in `arc guide` and `arc guide change`, and
+   several clauses cite it. Its text, including the bare-repository route
+   above, is still printed by `arc guide --all`, which the guide delta
+   covers. At ccbfb797 the topic was 16,197 bytes. The capture records the
+   refusal in [topic-errors.txt](evidence/repin/f8aa514d/topic-errors.txt),
+   and [capture.py](evidence/repin/capture.py) now records any topic that
+   fails this way instead of aborting.
+2. **The identical-replay section does not distinguish a stacked replay
+   (C48).** The repair topic still says "`arc rebase` can carry an eligible,
+   non-provisional local approval" without naming the target. The rebase
+   help and rewrites-evidence settle it, so the contract reads the
+   section through them.
+
+The model's [stacked replay](evidence/repin/f8aa514d/stacked-replay.py)
+also observed that a rebase in a repository with no committer identity
+replays under `arc-replay@invalid`. The snapshot then refuses that reserved
+address (C44) after the branch has moved, and the rebase exits 1. This
+happens with both target and `--parent` rebases. The refusal is
+conservative: no patchset is recorded and no approval carries. The branch
+movement is a Git effect outside the contract. The replay configures a
+repository identity for this reason.
+
+### Stacked replay
+
+`ReplayProof` gains `onto` (`OntoTarget` or `OntoParent`), and
+`identicalReplay` carries only `OntoTarget`. The
+[stacked replay](evidence/repin/f8aa514d/stacked-replay.py) builds each
+history in the sandbox from a gated repository. A child change with one new
+file is approved and verified. In `stacked-*` rows a sibling parent change is
+open beside it. The model's answers come from `spec --stacked-answers`.
+[Rows](evidence/repin/f8aa514d/stacked-results.json) keep both answers with
+Arc's blockers and the dry run's `replayed_approval`.
+
+| Row | History | Model | Arc |
+| --- | --- | ---: | ---: |
+| `target-identical` | the target moves; `arc rebase` replays the identical edit | 0 | 0 |
+| `stacked-identical` | `arc rebase --parent parent` replays the identical edit | 3 | 3 |
+| `stacked-reviewed` | the stacked head then gets a fresh approval | 0 | 0 |
+| `stacked-fallback` | as `stacked-identical`, with `git replay` refused so `git rebase` runs | 3 | 3 |
+
+All four agree. In `target-identical` the plan carries `replayed-identical`
+from `ps-01` across different bases. In both stacked rows Arc reports
+`no-valid-approval` and the plan carries no replayed approval. With the
+`OntoTarget` guard removed, the model answers 0 for `stacked-identical` and
+`stacked-fallback`, so the replay detects the missing rule. The scope
+answers that the 480b2a85 replay compares are unchanged.
+
+### Retained comparisons
+
+The [budget](evidence/repin/ccbfb797/budget-results.json),
+[permission](evidence/repin/3d77fc17/permission-results.json),
+[scope](evidence/repin/480b2a85/scope-results.json) and
+[subject](evidence/repin/3a95421e/subject-results.json) replays run beside
+this digest and reproduce their retained bytes. That keeps the one
+classified C31 label row `advisory-suspended` and the one classified C8
+reading `approved-external`. All 230 named differential rows reproduce the
+480b2a85 transcripts after substituting the comparison revision and
+normalizing the executable path. Their counts and classified encoding
+differences are those at ccbfb797. There were no skips, replay failures or
+unclassified differences. The offline suites pass 796 model checks and 102
+candidate checks.
+
+Stacked rebases that stop on a conflict and finish with `--continue`, or
+are abandoned with `--abort`, are not exercised. Neither are parent changes
+that move, close or retarget between the pin and the replay. Integration of
+a stacked child before or after its parent, closure-scoped export and
+import refusals, companion Git bundles, the worker return path, bare-checkout
+integration, post-integration role corrections, contested assurance reads
+and exclusive admission order are not exercised either. These runs include
+no generated, check-time or candidate differential cases.

@@ -9,6 +9,7 @@ module Arc.Model.Review
     , FileChange(..)
     , Edit
     , ReplayMethod(..)
+    , ReplayOnto(..)
     , ReplayProof(..)
     , ordinaryReview
     , roundLimits
@@ -81,6 +82,11 @@ type Edit = Map FilePath (Maybe (String, String), Maybe (String, String))
 data ReplayMethod = Direct | Fallback [Edit] [Edit] | Composed | ContinuedOutside
   deriving stock (Eq, Ord, Show)
 
+-- | C48. What a replay lands on: the change's integration target, or the
+-- exact head of an open parent change it is stacked on.
+data ReplayOnto = OntoTarget | OntoParent
+  deriving stock (Eq, Ord, Show)
+
 data ReplayProof = ReplayProof
   { sourceHead  :: !Revision
   , resultHead  :: !Revision
@@ -90,6 +96,7 @@ data ReplayProof = ReplayProof
   , newEdit     :: !Edit
   , overridden  :: !Bool
   , method      :: !ReplayMethod
+  , onto        :: !ReplayOnto
   }
   deriving stock (Eq, Ord, Show)
 
@@ -248,6 +255,7 @@ identicalReplay context state latest verdict = do
   old <- either (const Nothing) Just (reviewSubject context recorded)
   guard (verdict.kind == Approved && verdict.provisional == Nothing && origin context verdict == LocalReview)
   guard (not (null proof.oldEdit))
+  guard (proof.onto == OntoTarget)
   guard (old.ordinal < latest.ordinal && proof.sourceHead == old.revision && proof.resultHead == latest.revision)
   guard (clearAt state old && clearAt state latest && not proof.overridden && old.brief == latest.brief)
   guard (old.author == latest.author && old.contributors == latest.contributors

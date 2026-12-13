@@ -2,8 +2,12 @@ import hashlib, pathlib, re, subprocess, sys
 binary = str(pathlib.Path(sys.argv[1]).resolve())
 source = pathlib.Path(sys.argv[2])
 out = pathlib.Path(sys.argv[3]); out.mkdir(parents=True, exist_ok=True)
-def capture(args, name, persist=True):
+topic_errors = []
+def capture(args, name, persist=True, topic=False):
     p = subprocess.run([binary, *args], capture_output=True, text=True)
+    if p.returncode and topic:
+        topic_errors.append(' '.join(args) + '\t' + str(p.returncode) + '\t' + p.stderr.strip() + '\n')
+        return ''
     if p.returncode: raise SystemExit((args, p.returncode, p.stderr))
     value = re.sub(r'\[env: ARC_SANDBOX=[^\n]*\]', '[env: ARC_SANDBOX=<sandbox>]', p.stdout)
     if persist: (out / name).write_text(value)
@@ -16,7 +20,9 @@ if '--all' in guide_help:
     topics = capture(['guide'], 'topics.txt')
     (out / 'topics').mkdir(exist_ok=True)
     for topic in dict.fromkeys(re.findall(r'^\s+arc guide ([a-z][a-z0-9-]*)\s', topics, re.M)):
-        capture(['guide', topic], 'topics/' + topic + '.txt')
+        capture(['guide', topic], 'topics/' + topic + '.txt', topic=True)
+    if topic_errors:
+        (out / 'topic-errors.txt').write_text(''.join(topic_errors))
 capture(['--version'], 'version.txt')
 env = subprocess.run([binary, 'env'], capture_output=True, text=True).stdout
 (out / 'build.txt').write_text(next(line for line in env.splitlines() if line.startswith('# arc build:')) + '\n')

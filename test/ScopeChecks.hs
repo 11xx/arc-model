@@ -1,6 +1,6 @@
 {-# LANGUAGE OverloadedStrings #-}
 -- | Named model answers shared with the C46-C50 sandbox replay.
-module ScopeChecks ( scopeChecks, scopeAnswers ) where
+module ScopeChecks ( scopeChecks, scopeAnswers, stackedAnswers ) where
 
 import Arc.Model
 import Arc.Model.Ledger.Patchset qualified as Patchset
@@ -75,7 +75,7 @@ edit :: Edit
 edit = Map.singleton "safe" (Nothing, Just ("blob", "100644"))
 
 proof :: ReplayProof
-proof = ReplayProof "rev1" "rev2" "base" "new" edit edit False Direct
+proof = ReplayProof "rev1" "rev2" "base" "new" edit edit False Direct OntoTarget
 
 replayed :: ReplayProof -> ReviewContext
 replayed p = ordinaryReview { Review.replayProof = Just p }
@@ -192,8 +192,26 @@ examples =
     staleGate = build S.defaultScenario { S.patchsets = 2, S.verdictOnFirst = True, S.gateMode = S.EvidenceOtherTree }
     resolved = build S.defaultScenario { S.blockingFinding = True, S.resolveFinding = True }
 
+-- | C48. Named answers shared with the stacked-replay witness: an identical
+-- edit replayed onto an open parent change carries no approval, beside the
+-- same edit replayed onto the target and a fresh read of the stacked head.
+stackedAnswers :: [(String, Int)]
+stackedAnswers = [ (name, actual) | (name, _, actual) <- stacked ]
+
+stacked :: [(String, Int, Int)]
+stacked =
+  [ ("target-identical", 0, code (judge carry (replayed proof)))
+  , ("stacked-identical", 3, code (judge carry (replayed proof { Review.onto = OntoParent })))
+  , ("stacked-fallback", 3, code (judge carry (replayed proof
+      { Review.onto = OntoParent, Review.method = Fallback [edit] [edit] })))
+  , ("stacked-reviewed", 0, code (judge approvedLatest ordinaryReview))
+  ]
+  where
+    approvedLatest = build S.defaultScenario { S.patchsets = 2 }
+
 scopeChecks :: [Check]
 scopeChecks = [ expectEq ("scope/" <> name) expected actual | (name, expected, actual) <- examples ] <>
+  [ expectEq ("scope/stacked " <> name) expected actual | (name, expected, actual) <- stacked ] <>
   [ expectEq "scope/no pre-closure debt" Nothing (findingsDeferred one.state)
   , expectEq "scope/audit witness" (Just (EventId 30, Just (EventId 32))) (findingsDeferred audited)
   , expectEq "scope/frozen triage" (historicalAuthorization shipped) (historicalAuthorization audited)

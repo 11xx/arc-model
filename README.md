@@ -46,7 +46,9 @@ checks that independent first judgments compete like a fork and that a
 standing change request blocks debt and external approval alike. The
 [budget-mode comparison](evidence/repin/ccbfb797/CAPTURE.md) judges the same
 slow histories under each mode, beside review refusals, failures and
-publication.
+publication. The [stacked-replay comparison](evidence/repin/f8aa514d/CAPTURE.md)
+checks that an identical edit replayed onto an open parent change, unlike one
+replayed onto the target, carries no approval.
 
 A debt declared as `ineligible-review` is cleared only by an audit, or a verdict on
 the shipped patchset, whose own routing assessment is eligible, bound to its

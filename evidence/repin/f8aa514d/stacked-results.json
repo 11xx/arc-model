@@ -1,0 +1,52 @@
+[
+  {
+    "case": "target-identical",
+    "model": 0,
+    "arc": 0,
+    "agree": true,
+    "observed": {
+      "blockers": [],
+      "replayed_approval": {
+        "kind": "replayed-identical",
+        "reviewed_patchset": "ps-01",
+        "bases_differ": true
+      },
+      "patchsets": 2
+    }
+  },
+  {
+    "case": "stacked-identical",
+    "model": 3,
+    "arc": 3,
+    "agree": true,
+    "observed": {
+      "blockers": [
+        "no-valid-approval"
+      ],
+      "replayed_approval": null,
+      "patchsets": 2
+    }
+  },
+  {
+    "case": "stacked-reviewed",
+    "model": 0,
+    "arc": 0,
+    "agree": true,
+    "observed": {
+      "blockers": [],
+      "replayed_approval": null
+    }
+  },
+  {
+    "case": "stacked-fallback",
+    "model": 3,
+    "arc": 3,
+    "agree": true,
+    "observed": {
+      "blockers": [
+        "no-valid-approval"
+      ],
+      "replayed_approval": null
+    }
+  }
+]

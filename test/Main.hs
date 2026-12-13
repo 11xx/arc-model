@@ -14,7 +14,7 @@ import Render
 import RepinChecks ( repinChecks, repinProperties )
 import ProvenanceChecks ( provenanceChecks )
 import SandboxChecks ( sandboxChecks )
-import ScopeChecks ( scopeChecks, scopeAnswers )
+import ScopeChecks ( scopeChecks, scopeAnswers, stackedAnswers )
 import PermissionChecks ( permissionChecks, permissionAnswers )
 import SubjectChecks ( subjectChecks, subjectAnswers )
 import Data.Aeson ( encode )
@@ -44,6 +44,7 @@ main = do
   args <- getArgs
   when ("--subject-answers" `elem` args) (Bytes.putStrLn (encode subjectAnswers) >> exitSuccess)
   when ("--scope-answers" `elem` args) (Bytes.putStrLn (encode scopeAnswers) >> exitSuccess)
+  when ("--stacked-answers" `elem` args) (Bytes.putStrLn (encode stackedAnswers) >> exitSuccess)
   when ("--permission-answers" `elem` args) (Bytes.putStrLn (encode permissionAnswers) >> exitSuccess)
   when ("--budget-answers" `elem` args) (Bytes.putStrLn (encode budgetAnswers) >> exitSuccess)
   let seed  = maybe defaultSeed read (optionValue "--seed" args)

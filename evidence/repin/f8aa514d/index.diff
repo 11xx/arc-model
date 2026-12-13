@@ -1,0 +1,24 @@
+--- ccbfb797/topics.txt
++++ f8aa514d/topics.txt
+@@ -104,0 +105,2 @@
++  arc gates admission --help
++  arc gates admission cancel --help
+@@ -253,0 +256,2 @@
++  arc ledger --help
++  arc ledger status --help
+@@ -373,0 +378,2 @@
++  arc journal park --help
++  arc journal unpark --help
+--- ccbfb797/commands.txt
++++ f8aa514d/commands.txt
+@@ -81,0 +82 @@
++ledger
+@@ -93,0 +95 @@
++gates admission
+@@ -168,0 +171 @@
++ledger status
+@@ -270,0 +274,2 @@
++journal park
++journal unpark
+@@ -278,0 +284 @@
++gates admission cancel

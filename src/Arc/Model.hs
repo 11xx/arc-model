@@ -60,4 +60,4 @@ rather than a moving branch. Historical executable build revisions and
 digests are recorded separately in @REPORT.md@.
 -}
 comparisonRevision :: String
-comparisonRevision = "ccbfb797a8fb5d6efb335c665168307d629d21aa"
+comparisonRevision = "f8aa514db2a8b843178954ab636cb373c9d613bc"

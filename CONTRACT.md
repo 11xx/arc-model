@@ -256,6 +256,13 @@ comparison. Independence is judged against the
 patchset the verdict binds to, never against a later one. A rejected self-approval is no approval (C5), and a
 waiver bound to the same patchset can rescue it (C6).
 
+A post-integration role correction (`arc roles --after-integration`) is a
+ledger-only fact appended beside the immutable pre-integration assertions,
+withdrawn only by a later event naming it. It rewrites no commit, and changes
+no recorded authorization, approval, model-independence fact or debt (C27):
+the closure's basis stays as recorded, and a correction grants no approval and
+discharges nothing.
+
 Commit trailers are a projection arc writes from the ledger. A range whose
 trailers disagree with the ledger is reported. For commits with no ledger
 record, such as imported ones, trailers are declared, unverified evidence:
@@ -310,7 +317,13 @@ forbid_self_approval a dangerous path needs somebody else's verdict, or a
 debt that stays owed." arc guide debt-recovery states the policy-off
 recording rule and independent-coverage bars. arc review --help,
 arc audit --help, arc trailers --help and arc roles --help state the
-same recorded roles. C38 states completed-dispatch attribution. C40 states
+same recorded roles; `arc roles --help` ("append a ledger-only correction or
+withdrawal without rewriting commits or altering closure authorization,
+approvals, or debt"), `arc guide contributions` ("Post-integration corrections
+never rewrite commits, change Git refs, reopen implementation, alter closure
+authorization or model-independence facts, grant approval, or discharge review
+debt") and `arc guide schemas` (`role-correction-recorded` and
+`role-correction-withdrawn` carry "no authority") state the correction. C38 states completed-dispatch attribution. C40 states
 the observed-model and dated election exceptions: the ordinary string
 comparison is not a claim that assessed ladders have no alias registry.
 
@@ -1000,7 +1013,11 @@ own, `integration-mode`, beside every other ground that stands, and an
 integration there is refused for the missing authority whatever else
 refuses it. The explicit provisional preparation such a store may make
 instead is C25's. A missing branch or conflicting declarations leave
-nothing to act on.
+nothing to act on. On a bare repository whose target branch has no worktree,
+guarded integration acts only through an explicit checkout (`GIT_DIR` and
+`GIT_WORK_TREE`) whose `HEAD` holds the target branch with no tracked
+modifications; without one it refuses and names that route beside
+`arc close --assert-integrated`.
 
 **Status.** Settled. A policy that changes between a decision and the
 integration is re-decided under the policy in force, which the guide's
@@ -1034,10 +1051,14 @@ preparing the merge; nothing was written; re-run once the worktree has
 settled\", and writes nothing"; and `--expect-basis`), and "Files" (policy is
 read from the change's target branch); `arc check --help` (the exit status
 table: "17 integration-mode"); `arc integrate --help`, `--dry-run`, `--json`,
-`--expect-basis`; `arc guide identity-options` (cross-referencing `arc guide
-change-integration`).
+`--expect-basis`, and the bare-repository route ("On a bare repository,
+guarded integration accepts an explicit `GIT_DIR` + `GIT_WORK_TREE` checkout
+whose `HEAD` holds the target branch cleanly; without one, integration refuses
+and names that route alongside `arc close --assert-integrated`"); `arc guide
+identity-options` (cross-referencing `arc guide change-integration`).
 
-**Realized by.** `evaluateDeclared`, `execute`, `recordIntegration`.
+**Realized by.** `evaluateDeclared`, `execute`, `recordIntegration`. Binding a
+bare repository's checkout is an observation outside the model.
 
 ### C21. Debt kinds and the owed review
 
@@ -1230,6 +1251,17 @@ imported as debt input waives nothing (C6) and stays an obligation. Project
 policy grants none of this, and an integration already recorded stays a
 fact whatever trust later becomes.
 
+Admission is atomic and scoped to a change's dependency closure. Ordinary
+delivery carries the change, the related changes it requires and only the
+repository events that closure references; unrelated events, unrelated
+rewrites and `blocked_by` scheduling prerequisites stay out. Import and
+acceptance verify that closure before publishing anything: a cyclic,
+incomplete or contradictory closure, or an event its publisher was not granted
+for its origin, admits nothing, and there is no partial admission. An incoming
+rewrite that contradicts a held one is skipped only when it is unrelated to the
+imported closure. The authority returns a signed closure to a worker by the
+same import, under the capabilities the worker enrolled its publisher for.
+
 **Status.** Settled. The guide's "current" membership and its "Historical
 closures remain facts" together decide a trust revoked after an
 integration: later decisions stop counting the verdict, and the recorded
@@ -1244,8 +1276,14 @@ replace a local refusal or settle a contested local graph. Review-input
 audits cannot discharge debt or corroborate provisional approval;
 debt-input cannot waive approval"; "Enrollment and review trust are
 operator-only; project policy cannot grant them"; "Historical closures
-remain facts") and "Run a change" (finding release in "the receiver's
-eligible disposition graph"); `arc review --help`, `--provisional`
+remain facts"; "Admission stays strict and atomic without partial
+admission"; "Ordinary change delivery stays scoped to its verified dependency
+closure") and "Run a change" (finding release in "the receiver's
+eligible disposition graph"; `arc guide change-bundles` on the closure and
+on contradicting rewrites); `arc export --help` (`--scope change-closure`);
+`arc import --help` ("Received-byte digest, dependency-closure completeness
+and acyclicity, ... and publishing authorization are checked before
+publication; any refusal writes nothing"); `arc review --help`, `--provisional`
 ("Obligation selection follows approval's local-first verdict history");
 the operator's ruling in arc's journal on replica authorization ("No foreign
 replica satisfies review on the authority. `trusted_review_replicas` in
@@ -1255,8 +1293,9 @@ inputs, shown with their origin, and cannot overcome a local refusal").
 **Realized by.** `eligibleState`, `completedRounds` and `authoritative`
 interpret observed review origin, authority, trust and waiver grants for
 C46–C48. The caller supplies origin bindings to the selected events.
-Unannotated events are local. Import validation, contested disposition
-graphs, and origin selection for audit coverage remain external.
+Unannotated events are local. Import validation, closure selection and
+verification, contested disposition graphs, and origin selection for audit
+coverage remain external; the model reads only events an admission published.
 
 ### C25. Provisional integration
 
@@ -1311,7 +1350,10 @@ gate run. A signature-only rewrite carries an eligible approval across it
 (C5); eligible verdicts that fork refuse readiness until a local reviewer
 supersedes them. Where the authoritative target moved beyond the delivered
 base, acceptance stops and names the rebase, snapshot, and fresh review it
-owes; it never replays the content onto moved history. The prepared change
+owes; it never replays the content onto moved history. Before importing,
+acceptance verifies the delivered change's dependency closure as import does
+(C24), and the non-branch objects the closure cites (evaluated trees, keep and
+retained commits) must already be held locally. The prepared change
 is then decided under C1 to C23 like any other, and commonly still owes the
 local review.
 
@@ -1330,7 +1372,11 @@ evidence and returns readiness; it records no judgment"; "Imported passing
 evidence never suppresses the local head-gate run"; "If the authoritative
 target moved beyond that base, acceptance stops with explicit rebase,
 snapshot, and fresh review guidance"; "Genuine eligible verdict forks
-retain all tip IDs and origins and refuse readiness"); `arc accept --help`;
+retain all tip IDs and origins and refuse readiness"; "It verifies the
+shared dependency closure (refusing cyclic, incomplete, contradictory, or
+unauthorized dependencies atomically with an event-specific remedy before any
+mutation)"; a closure citing non-branch objects needs them unpacked or fetched
+"before accepting"); `arc accept --help`;
 the operator's ruling in arc's journal on replica authorization ("The
 accept verb never replays content onto moved authoritative history. It
 stops and prints the exact rebase, snapshot and review remedy").
@@ -1856,8 +1902,12 @@ and protected `.arc/` validation remain outside the model.
 ### C35. Admission and exclusive execution
 
 **Rule.** An exclusive name admits one command across account projects/checkouts.
-The holder keeps it through its last descendant, even after arc exits; there is
-no queue order. Either declaration may require it; omission cannot remove it.
+The holder keeps it through its last descendant, even after arc exits. Waiters
+are admitted by role (`landing` before `acceptance` before `implementation`),
+first come first served within a role, and after two priority bypasses of an
+older waiter the oldest is admitted next. Cancelling an owned wait or command
+group records no pass. Either declaration may require it; omission cannot
+remove it.
 Equal names take the shortest admission limit, default 60s. Different project/
 operator names conflict; target/head divergence retains the target's lock.
 Lock name and admission are outside execution identity. Expiry starts no command.
@@ -1871,12 +1921,15 @@ and records no result. Evidence that failed to publish is no evidence.
 
 **Status.** Settled.
 
-**Source.** `arc guide change-gates`, `arc guide gates`,
-`arc guide rules-claims`, `arc verify --help`, `arc publication --help`.
+**Source.** `arc guide change-gates`, `arc guide gates` (admission roles,
+"After two priority bypasses with an older waiter, the next turn admits the
+oldest waiter"; cancellation "never records a pass"), `arc guide rules-claims`,
+`arc gates admission --help`, `arc verify --help`, `arc publication --help`.
 
 **Realized by.** `readGateFor`, `gateGreenFor` model a `GateNotAdmitted`
 observation as not green under the newest structural key. Host locks, waiting,
-process groups, timeout ordering and evidence publication are external effects.
+admission order, cancellation, process groups, timeout ordering and evidence
+publication are external effects.
 
 ### C36. Bypass satisfies nothing
 
@@ -2074,10 +2127,14 @@ custody, atomic dispositions and extents require format 7.
 **Status.** Settled. The boundary statement scopes arc's model ordering to the
 dated ladder a destination commits for assessed clearance, so ladder
 capability judgment is part of the rule; no ladder judgment is realized by the
-model. Imported facts grant no receiver review authority.
+model. Imported facts grant no receiver review authority. Assurance standing
+gates nothing: a read whose recorded model disagrees with the coordinate its
+session store observed is `model-contested`, never sent to routing, and
+establishes no tier or `fresh` standing, which changes no authorization.
 
 **Source.** `arc guide debt-review`, `arc guide debt-clearance`,
-`arc guide debt-obligations`, `arc guide debt-recovery`, `arc guide assurance`,
+`arc guide debt-obligations`, `arc guide debt-recovery`, `arc guide assurance`
+("Staleness never gates anything"; `model-contested`), `arc query --help`,
 `arc guide repair` (receipts), `arc guide boundaries` ("arc holds no ranking
 of its own: it never scores the coordinates a debt records, and joins or
 orders models only against the dated ladder a destination commits for
@@ -2418,7 +2475,12 @@ exit-codes. Help for brief, begin, milestone start and check.
 ### C48. Carrying an approval
 
 **Rule.** An eligible non-provisional local approval can carry in an Arc
-replay with unchanged brief, authorship and a nonempty identical path-to-edit map (old and new object and mode).
+replay onto the change's integration target with unchanged brief, authorship and a nonempty identical path-to-edit map (old and new object and mode).
+A stacked replay onto an open parent change's head (`arc rebase --parent`)
+carries no approval whatever its edit or method: it records the new patchset,
+based on the parent revision, with an exact rewrite map, and the replayed head
+owes a fresh review or an applicable waiver. Integration still judges ancestry,
+approval and gates against the child's own integration target.
 A successful fallback within the invocation additionally requires equal
 ordered linear commit edits. Attribution overrides, external continuations
 and changed edits do not carry. Record the approving verdict and both bases.
@@ -2429,11 +2491,18 @@ landing apply the same edit test, subject to C41's gate union.
 governs explicit landing debt. The model consumes one replay step at a
 time. The caller must establish every intermediate step.
 
-**Source.** Guide repair, change-integration, change-landing and debt-review.
-Help for rebase and land.
+The guide's identical-replay section names `arc rebase` without
+distinguishing what it replays onto; `arc rebase --help` settles it ("an
+eligible approval carries only through an identical target replay"; a stacked
+rebase records its patchset "without auto-granting approval"), as does
+`arc guide rewrites-evidence` ("carries no approval across the parent change").
+
+**Source.** Guide repair, change-integration, change-landing, debt-review and
+rewrites-evidence. Help for rebase and land.
 
 **Realized by.** `identicalReplay`, `evaluate`, `gateEvidence`. Object and
-mode identities and the replay method are observations.
+mode identities, the replay method and what the replay lands on (`ReplayOnto`)
+are observations.
 
 ### C49. Coordinated repositories
 
