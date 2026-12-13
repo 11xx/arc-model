@@ -1184,6 +1184,11 @@ under unsettled design would have to be settled first.
 ## Comparison revision
 
 comparisonRevision names source revision
+cad2a8007f2573aa8c5fb3417834f04a452d24ed. The clean comparison
+executable has build revision `cad2a8007f2573aa8c5fb3417834f04a452d24ed`.
+Its SHA-256 is `b049327c51c546821c4c9a9f752a1f8b488d1e4f6d327de17745ee6b4b315608`.
+The [replay identity comparison](evidence/repin/cad2a800/CAPTURE.md) uses the
+preceding source revision
 f8aa514db2a8b843178954ab636cb373c9d613bc. The clean comparison
 executable has build revision `f8aa514db2a8b843178954ab636cb373c9d613bc`.
 Its SHA-256 is `a77f6df80cad17c5c2188aea8649b8d0424add2f87bf9d2209bebf24c81964df`.
@@ -3336,7 +3341,9 @@ what audit remains due.
   per-command commit identity moved the branch but failed snapshot on the
   reserved generated committer `arc-replay@invalid` (C44). Repository-local
   fixture identity permits the approval comparison. Identity acquisition
-  and recovery after that refusal are outside C48.
+  and recovery after that refusal are outside C48. From cad2a800 the
+  rebase refuses before the branch moves instead
+  ([Re-pin at cad2a800](#re-pin-at-cad2a800)).
 
 ### Disposition of earlier documentation findings
 
@@ -3914,3 +3921,79 @@ import refusals, companion Git bundles, the worker return path, bare-checkout
 integration, post-integration role corrections, contested assurance reads
 and exclusive admission order are not exercised either. These runs include
 no generated, check-time or candidate differential cases.
+
+## Re-pin at cad2a800
+
+The [public capture](evidence/repin/cad2a800/CAPTURE.md) compares the clean
+executable `arc 2026.9.29`, build `cad2a8007f2573aa8c5fb3417834f04a452d24ed`,
+SHA-256 `b049327c51c546821c4c9a9f752a1f8b488d1e4f6d327de17745ee6b4b315608`,
+with f8aa514d. The map, the topic and command index and all 308 help
+surfaces agree. The [guide difference](evidence/repin/cad2a800/guide.diff)
+is one paragraph of `change-integration`, the `arc rebase` description,
+rewritten shorter. All 78 indexed topics print. `arc guide change-integration`
+exits 0 with 15,764 bytes, and the capture records no topic refusal, which
+answers the first f8aa514d finding.
+
+### Contract classification
+
+| Public surface | Permission and boundary |
+| --- | --- |
+| [Change integration](evidence/repin/cad2a800/topics/change-integration.txt), `rebase` (C1, C38, C48) | The rebase paragraph keeps the clean replay's inherited coordinates, the replaying session not being the implementer, the `git rebase` fallback with approval carry under `arc guide repair`, the conflict route and the live-claim refusal before the branch moves. It no longer says the patchset names exactly the tip that replay wrote, or that arc reads the ref Git updated. `arc rebase --help` still states both, and C1 cites it, so no clause changes. |
+
+The contract and the model are unchanged apart from the comparison
+revision.
+
+### Replay without a committer identity
+
+At f8aa514d a rebase in a repository with no committer identity replayed
+under `arc-replay@invalid`, moved the branch, and then failed its snapshot
+on that reserved address (C44). The
+[identity probe](evidence/repin/cad2a800/identity-probe.py) repeats that
+history in the sandbox for a target rebase and an `arc rebase --parent`
+rebase. Fixture commits name their identity per command. The repository
+configures no identity, only `user.name`, or a name with an `.invalid`
+address. [Rows](evidence/repin/cad2a800/identity-results.json) keep each exit,
+whether the branch moved, the patchsets added and the refusal text.
+
+| Repository identity | Target | Parent | Refusal |
+| --- | ---: | ---: | --- |
+| none | 1 | 1 | "without a Git committer name" |
+| `user.name` only | 1 | 1 | "without a Git committer email" |
+| name and `tester@arc-model.invalid` | 1 | 1 | "with reserved-domain committer email" |
+
+In all six rows the branch does not move, no patchset is recorded and the
+head keeps its fixture committer. The rebase now refuses before replaying,
+and each refusal names `user.name`, `user.email` or the matching
+`GIT_COMMITTER_*` variable. No approval carries in either release, so C48's
+answers are unchanged. The branch movement was a Git effect outside the
+contract.
+
+### Findings for arc's public documentation
+
+1. **The replay identity refusal is undocumented.** Neither `arc rebase
+   --help`, the `change-integration` topic nor `arc guide exit-codes`
+   names the refusal of a missing or reserved committer identity, or that
+   it happens before the branch moves. C44 names only the snapshot,
+   readiness and integration refusals. The contract does not state the
+   rebase refusal. It is recorded here as observed behaviour.
+
+### Retained comparisons
+
+The [stacked](evidence/repin/f8aa514d/stacked-results.json),
+[budget](evidence/repin/ccbfb797/budget-results.json),
+[permission](evidence/repin/3d77fc17/permission-results.json),
+[scope](evidence/repin/480b2a85/scope-results.json) and
+[subject](evidence/repin/3a95421e/subject-results.json) replays run beside
+this digest and reproduce their retained bytes. That keeps the one
+classified C31 label row `advisory-suspended` and the one classified C8
+reading `approved-external`. All 230 named differential rows reproduce the
+480b2a85 transcripts after substituting the comparison revision and
+normalizing the executable path. Their counts and classified encoding
+differences are those at f8aa514d. There were no skips, replay
+failures or unclassified differences. The offline suites pass 796
+model checks and 102 candidate checks.
+
+Identity supplied only through `GIT_COMMITTER_*` variables, other reserved
+domains, a rebase stopped on a conflict, and the `git rebase` fallback
+without an identity are not probed. These runs include no generated,
+check-time or candidate differential cases.

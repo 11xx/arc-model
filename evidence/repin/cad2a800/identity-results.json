@@ -1,0 +1,62 @@
+{
+  "target": {
+    "exit": 1,
+    "branch_moved": false,
+    "patchsets_added": 0,
+    "reserved_committer": false,
+    "stdout": [],
+    "stderr": [
+      "error: cannot replay commits without a Git committer name; set user.name (for example `git config user.name '<name>'`) or GIT_COMMITTER_NAME"
+    ]
+  },
+  "parent": {
+    "exit": 1,
+    "branch_moved": false,
+    "patchsets_added": 0,
+    "reserved_committer": false,
+    "stdout": [],
+    "stderr": [
+      "error: cannot replay commits without a Git committer name; set user.name (for example `git config user.name '<name>'`) or GIT_COMMITTER_NAME"
+    ]
+  },
+  "target-name-only": {
+    "exit": 1,
+    "branch_moved": false,
+    "patchsets_added": 0,
+    "reserved_committer": false,
+    "stdout": [],
+    "stderr": [
+      "error: cannot replay commits without a Git committer email; set user.email (for example `git config user.email '<email>'`) or GIT_COMMITTER_EMAIL"
+    ]
+  },
+  "parent-name-only": {
+    "exit": 1,
+    "branch_moved": false,
+    "patchsets_added": 0,
+    "reserved_committer": false,
+    "stdout": [],
+    "stderr": [
+      "error: cannot replay commits without a Git committer email; set user.email (for example `git config user.email '<email>'`) or GIT_COMMITTER_EMAIL"
+    ]
+  },
+  "target-reserved": {
+    "exit": 1,
+    "branch_moved": false,
+    "patchsets_added": 0,
+    "reserved_committer": false,
+    "stdout": [],
+    "stderr": [
+      "error: cannot replay commits with reserved-domain committer email \"tester@arc-model.invalid\"; set a real user.email (for example `git config user.email '<email>'`) or GIT_COMMITTER_EMAIL"
+    ]
+  },
+  "parent-reserved": {
+    "exit": 1,
+    "branch_moved": false,
+    "patchsets_added": 0,
+    "reserved_committer": false,
+    "stdout": [],
+    "stderr": [
+      "error: cannot replay commits with reserved-domain committer email \"tester@arc-model.invalid\"; set a real user.email (for example `git config user.email '<email>'`) or GIT_COMMITTER_EMAIL"
+    ]
+  }
+}

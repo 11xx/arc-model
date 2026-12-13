@@ -77,6 +77,17 @@ extra-source-files:
     evidence/repin/f8aa514d/reproduce.sh
     evidence/repin/f8aa514d/stacked-replay.py
     evidence/repin/f8aa514d/stacked-results.json
+    evidence/repin/cad2a800/CAPTURE.md
+    evidence/repin/cad2a800/binary.sha256
+    evidence/repin/cad2a800/build.txt
+    evidence/repin/cad2a800/version.txt
+    evidence/repin/cad2a800/guide.diff
+    evidence/repin/cad2a800/help.diff
+    evidence/repin/cad2a800/index.diff
+    evidence/repin/cad2a800/topics/*.txt
+    evidence/repin/cad2a800/reproduce.sh
+    evidence/repin/cad2a800/identity-probe.py
+    evidence/repin/cad2a800/identity-results.json
 homepage:           https://github.com/11xx/arc-model
 bug-reports:        https://github.com/11xx/arc-model/issues
 
